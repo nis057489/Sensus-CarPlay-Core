@@ -2,7 +2,7 @@
 #pragma once
 #include "util.h"
 
-enum { INSIDE_MAGIC = 0x50414D39, INSIDE_ROOM = 512 << 10, INSIDE_RING = 1 << 20, INSIDE_SETTINGS = 512 };      /* the magic is raised with every change of this file or of inside.c */
+enum { INSIDE_MAGIC = 0x50414D3A, INSIDE_ROOM = 512 << 10, INSIDE_RING = 1 << 20, INSIDE_SETTINGS = 512 };      /* the magic is raised with every change of this file or of inside.c */
 enum { HOOK_INFO, HOOK_SESSION, HOOK_SETUP, HOOK_REPORT, HOOK_OVER, HOOK_TELL, HOOK_ANSWER, HOOK_READER, HOOKS };      /* the last one: where our thread begins. An IHU 3.0 starts a thread as ARM code, whatever the address says */
 enum { DO_THREAD, DO_WAIT, DO_CLOSE, DO_ACCEPT, DO_RECV, DO_CLOSESOCKET, DO_IOCTL, DO_SELECT, DO_TICKS, DO_SLEEP, DO_READ, DOES };
 /* Two fingers. A report has for each its number, whether it is down, and x and y from 0 to 32767, the lower byte first. The unit's own has one finger, without a number */

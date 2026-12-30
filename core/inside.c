@@ -212,6 +212,7 @@ HERE u32 inside_on_info(inside *p, u32 *r)
   if (p->at.async && (!p->client_session || kept[4] != p->client_session)) return go_on;      /* the stream could not be answered, nor its end be seen */
   u32 answer = kept[1], screens = a_list(p, answer, p->at.k_displays), d = screens ? dictionary(p) : 0;
   if (!d) { p->error = 1; return go_on; }
+  number(p, d, p->at.k_type, MAP_STREAM);              /* an iPhone does without. An adapter for CarPlay without a cable may tell the screens apart by it: head units of VW say it too */
   number(p, d, p->at.k_features, 0); number(p, d, p->at.k_fps, p->fps);
   number(p, d, p->at.k_width, p->width); number(p, d, p->at.k_height, p->height); number(p, d, p->at.k_wide, p->wide_mm); number(p, d, p->at.k_high, p->high_mm);
   word(p, d, LIB(p->at.k_uuid), p->id);
