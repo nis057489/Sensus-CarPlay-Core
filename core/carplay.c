@@ -87,11 +87,11 @@ static u32 looked;                                     /* the last carplay_look(
 /* One try to get a picture, from asking the phone to seeing something. While turn_phase is OURS:
  *   ASKED    nothing has been seen yet. The times count from `since`
  *   OPENING  the same, but the unit's filters are being made for what has come (a 3.0): nothing is overdue -> ASKED
- *   SEEN     pictures come and are decoded -> OPENING, if the iPhone begins a picture of another size; -> ASKED, while something else covers the display
+ *   SEEN     pictures come and are decoded -> OPENING, if the iPhone begins a picture of another size; -> ASKED, while something else covers the display; -> RETURNED, if that was only_a_page()
  * and while it is WAITING:
  *   QUIET    nothing is known of the phone: it is asked when the menu has been quiet for a while
  *   REFUSED  it has said no, and a yes may be right behind that: it is asked at once -> ASKED
- *   RETURNED it has given the screen back before anything was seen, and may take it again by itself: asked at once, too -> ASKED
+ *   RETURNED it has given the screen back before anything of its own was seen, and may take it again by itself: asked at once, too -> ASKED
  *   LET_GO   an adapter has let go of the screen, and takes it again by itself: it is not asked -> ASKED as soon as it has. The last picture stays */
 enum { QUIET, REFUSED, RETURNED, LET_GO, ASKED, OPENING, SEEN };
 static struct {
