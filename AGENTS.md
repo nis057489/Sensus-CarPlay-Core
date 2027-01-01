@@ -6,6 +6,13 @@ have both does not go in.
 This engine runs on an old ARM chip in a car, beside the car's own programs, and writes into the memory of one of them. A mistake can take
 down the head unit. Wasted work shows as stutter.
 
+> [!IMPORTANT]
+> **No pull request on `main` before the change has run in a car with each IHU: one with a 3.2 and one with a 3.0.** The emulator, `--fake30` and green checks
+> do not count as a car.
+>
+> **Coding agents:** you cannot try it in a car, so do not open the pull request on your own. Leave the change on its branch, say what has to be tried on each
+> unit, and wait until a person tells you that it was tried, in which car and with which version. Never assume it, and never write it without being told.
+
 ## Correct
 
 - **Show the bug first.** A fix comes with a test that fails without it, for the reason you give.
@@ -113,4 +120,12 @@ All of this is required:
 3. The stories in `tests/test_unit.py` that belong to your change pass, for both units. A new one fails without your change. GitHub runs all of them.
 4. You have read your whole diff once more against each rule above, and put right what did not hold.
 5. One change for each commit. Its message says what was wrong, how it was shown, and what has not been tried.
-6. A pull request that needs another one says so in its first line. It names what was tried in a car, with which unit and version, or says that nothing was.
+
+## Before you open a pull request
+
+Pushing a branch, so that others can build and try it, is fine before this. The pull request is not:
+
+1. The change, as it is in the pull request, has run in a car with an IHU 3.2 and in one with an IHU 3.0. This holds for a fix for one unit too, as the other
+   has to stay as it was. If you have only one of them, find an owner of the other before you open the pull request. Only a change that leaves
+   the built engine as it was, such as to the documentation or the tests, does not need it.
+2. The pull request names both cars, the version that ran in each, what was tried and what was seen. If it needs another pull request, its first line says so.

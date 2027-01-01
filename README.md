@@ -108,7 +108,8 @@ has the other tests, and how to run them on your own app.
 
 ## Help wanted
 
-**Performance and correctness cannot be compromised**: [AGENTS.md](AGENTS.md) says what that means for a change, whether a person or a coding agent makes it.
+**Performance and correctness cannot be compromised**: [AGENTS.md](AGENTS.md) says what that means for a change, whether a person or a coding agent makes it. Open a pull request only when
+the change has run in a car with an IHU 3.2 and in one with an IHU 3.0.
 
 * **Logs from an IHU 3.0**, above all with the reversing camera. Try that while parked.
 * **Other head units.** An IHU 3.1 runs with it, as owners told us. Nothing is changed on a unit whose `DiPO.exe` is not known, so theirs has to be one of the four that are; which one, nobody has told us yet. For any other: send the line that the example shows on its page and writes in the log, and your IHU version. It has the checksum of your `DiPO.exe` and what a row for it needs. Please do not upload the car's files.
