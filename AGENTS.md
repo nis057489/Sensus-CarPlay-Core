@@ -7,11 +7,11 @@ This engine runs on an old ARM chip in a car, beside the car's own programs, and
 down the head unit. Wasted work shows as stutter.
 
 > [!IMPORTANT]
-> **No pull request on `main` before the change has run in a car with each IHU: one with a 3.2 and one with a 3.0.** The emulator, `--fake30` and green checks
-> do not count as a car.
+> **No untested pull requests.** Before you open one on `main`, the change has run in a car with an IHU 3.2 and in one with an IHU 3.0. The emulator, `--fake30`
+> and green checks do not count as a car. The few exceptions are under [Before you open a pull request](#before-you-open-a-pull-request).
 >
-> **Coding agents:** you cannot try it in a car, so do not open the pull request on your own. Leave the change on its branch, say what has to be tried on each
-> unit, and wait until a person tells you that it was tried, in which car and with which version. Never assume it, and never write it without being told.
+> **Coding agents:** you cannot try it in a car, so do not open a pull request on your own. Leave the change on its branch, say what has to be tried on each
+> unit, and wait until a person tells you that it was tried, or that an exception holds. Never assume either, and never write it without being told.
 
 ## Correct
 
@@ -123,9 +123,15 @@ All of this is required:
 
 ## Before you open a pull request
 
-Pushing a branch, so that others can build and try it, is fine before this. The pull request is not:
+Each one has to be read by a person, and there are few of us. So a pull request is for a change that is known to work, not for an idea or for all that an agent
+found in the code. Pushing a branch, so that others can build and try it, is fine at any time.
 
-1. The change, as it is in the pull request, has run in a car with an IHU 3.2 and in one with an IHU 3.0. This holds for a fix for one unit too, as the other
-   has to stay as it was. If you have only one of them, find an owner of the other before you open the pull request. Only a change that leaves
-   the built engine as it was, such as to the documentation or the tests, does not need it.
-2. The pull request names both cars, the version that ran in each, what was tried and what was seen. If it needs another pull request, its first line says so.
+1. The change, as it is in the pull request, has run in a car with an IHU 3.2 and in one with an IHU 3.0.
+2. The pull request names the cars, the version that ran in each, what was tried and what was seen. If it needs another pull request, its first line says so.
+
+Exceptions. The pull request says which one it uses, and what was not tried:
+
+- **The built engine stays as it was,** such as with a change to the documentation or the tests. No car is needed.
+- **It only changes what one unit does.** A car with that unit is enough, if a test shows that the other does exactly what it did before.
+- **The maintainer said yes before it was opened.** Ask in an issue, for example if you find no owner of the other unit, or if the fault is serious and cannot
+  wait. Say what is wrong, how you know, and what you could not try.
