@@ -7,11 +7,12 @@ This engine runs on an old ARM chip in a car, beside the car's own programs, and
 down the head unit. Wasted work shows as stutter.
 
 > [!IMPORTANT]
-> **No untested pull requests.** Before you open one on `main`, the change has run in a car with an IHU 3.2 and in one with an IHU 3.0. The emulator, `--fake30`
-> and green checks do not count as a car. The few exceptions are under [Before you open a pull request](#before-you-open-a-pull-request).
+> **You do not need two cars to open a pull request, but nothing is merged untested.** To open one, you have seen the fault, or run the change, in a real car.
+> Before it is merged, it has run on an IHU 3.2 and on an IHU 3.0, and we help to find the other car. The emulator, `--fake30` and green checks do not count
+> as a car. See [Pull requests](#pull-requests).
 >
 > **Coding agents:** you cannot try it in a car, so do not open a pull request on your own. Leave the change on its branch, say what has to be tried on each
-> unit, and wait until a person tells you that it was tried, or that an exception holds. Never assume either, and never write it without being told.
+> unit, and wait until a person tells you what was seen in which car, and to open it. Never assume either, and never write it without being told.
 
 ## Correct
 
@@ -121,17 +122,33 @@ All of this is required:
 4. You have read your whole diff once more against each rule above, and put right what did not hold.
 5. One change for each commit. Its message says what was wrong, how it was shown, and what has not been tried.
 
-## Before you open a pull request
+## Pull requests
 
-Each one has to be read by a person, and there are few of us. So a pull request is for a change that is known to work, not for an idea or for all that an agent
-found in the code. Pushing a branch, so that others can build and try it, is fine at any time.
+Contributions are welcome, also a first one. Each pull request has to be read by a person, and there are few of us. So it starts from something that happened
+in a car, not from all that an agent found in the code. Pushing a branch, so that others can build and try it, is fine at any time.
 
-1. The change, as it is in the pull request, has run in a car with an IHU 3.2 and in one with an IHU 3.0.
-2. The pull request names the cars, the version that ran in each, what was tried and what was seen. If it needs another pull request, its first line says so.
+### To open one
 
-Exceptions. The pull request says which one it uses, and what was not tried:
+One car is enough, with either unit:
 
-- **The built engine stays as it was,** such as with a change to the documentation or the tests. No car is needed.
+- **The change has run in your car:** open it, and say what you tried and what you saw.
+- **You saw the fault in a car, but the change has not run in one in this form:** open it as a draft, and say so. A log helps a lot.
+- **Neither,** such as a fault found by reading the code, or an idea: open an issue first. Say what is wrong and how you know. If the maintainer says yes
+  there, open the pull request as a draft.
+
+No car is needed if the built engine stays as it was, such as with a change to the documentation or the tests.
+
+Name the car, its IHU and the version that ran in it, and say what you have not tried. "Not tried" is a good answer, a guess is not. If it needs another pull
+request, the first line says so.
+
+### Before it is merged
+
+The change, as it is in the pull request, has run in a car with an IHU 3.2 and in one with an IHU 3.0. If you have only one of them, say which one is missing.
+Finding the other is not your task alone: we ask for an owner who can try it.
+
+Exceptions. The pull request says which one it uses:
+
+- **The built engine stays as it was.** No car is needed.
 - **It only changes what one unit does.** A car with that unit is enough, if a test shows that the other does exactly what it did before.
-- **The maintainer said yes before it was opened.** Ask in an issue, for example if you find no owner of the other unit, or if the fault is serious and cannot
-  wait. Say what is wrong, how you know, and what you could not try.
+- **The maintainer said yes,** for example if no owner of the other unit can be found, or if the fault is serious and cannot wait. The pull request says what
+  was not tried.
