@@ -10,7 +10,7 @@ volatile int dim_looks[MAP_LOOKS];
 
 static int good(int what, int v)
 {
-  static const signed char LEAST[MAP_LOOKS] = { 0, 0, 0, -ZOOM_MOST, 0 }, MOST[MAP_LOOKS] = { SHOWS - 1, CARDS - 1, 1, ZOOM_MOST, SIZES - 1 };
+  static const signed char LEAST[MAP_LOOKS] = { 0, 0, 0, -ZOOM_MOST, 0, 0 }, MOST[MAP_LOOKS] = { SHOWS - 1, CARDS - 1, 1, ZOOM_MOST, SIZES - 1, THEMES - 1 };
   return what >= 0 && what < MAP_LOOKS && v >= LEAST[what] && v <= MOST[what];
 }
 static const wchar_t *file(wchar_t *w) { wsprintfW(w, L"%smap-look", core->data); return w; }
@@ -20,7 +20,7 @@ void looks_remembered(void)
   wchar_t w[300];
   DWORD n = 0;
   signed char *v = has_mark(L"map-look") ? ihu_read_file(file(w), &n) : 0;
-  int ok = v && (n == MAP_LOOKS || n == LOOK_SIZE), many = (int)n;      /* CarPlay Full 0.8.3 had no size yet */
+  int ok = v && n >= LOOK_SIZE && n <= MAP_LOOKS, many = (int)n;      /* an earlier version had fewer, 0.8.3 no size yet: the rest is as if nothing was chosen */
   for (int i = 0; ok && i < many; i++) ok = good(i, v[i]);      /* all or nothing: half a file is none */
   for (int i = 0; ok && i < many; i++) dim_looks[i] = v[i];
   if (v) ihu_free(v);
@@ -37,7 +37,7 @@ void dim_look(int what, int value)
   HANDLE h = CreateFileW(file(w), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
   if (h == INVALID_HANDLE_VALUE || !WriteFile(h, v, sizeof v, &put, 0) || put != sizeof v) LOGE("[map] map-look cannot be written, error %u", GetLastError());
   if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
-  map_look_new(what != LOOK_ZOOM && what != LOOK_SIZE);
+  map_look_new(what != LOOK_ZOOM && what != LOOK_SIZE && what != LOOK_THEME);
 }
 
 /* What can be seen of the picture between the gauges, measured on a photo of the test colours: 463 of the 640 dots at the narrowest place, in the middle. An
@@ -47,13 +47,22 @@ void dim_look(int what, int value)
  * So it lays the page out in units of 0.153 mm: the larger the display is said to be, the smaller is all that it draws there. That is the way to a thinner border around
  * the turn, for which it has no setting of its own: the writing shrinks with it. 115 mm: as many dots in a millimetre as on the middle screen. The picture has 640 x 384 dots
  * with all of them, so none costs more. The gap above goes from 16 rows to 4 with it: the picture begins at the display's row 40, and from 34 on it can be seen (klusekP, on
- * photos of a V90). That the iPhone's turn card follows this has not been seen in a car yet */
+ * photos of a V90). That the iPhone's turn card follows this has not been seen in a car yet.
+ *
+ * The display's theme lies over the picture, drawn by the display itself. Measured on photos of an S90 with an IHU 3.0, against the turn card and the time of arrival, which
+ * fill rows 16 to 368. Minimalistic: rows 0 to 374 can be seen. Performance: it is dark down to row 15, half as bright as it should be at 44, clear from 57 on, and ends at
+ * 374. So the turn begins at 42 there: its edge is in the shade, its writing 39 rows further down is not, and 328 rows are still enough for it to be above the map. The gauges
+ * are wider there too, and cover the turn's lower corners but none of its writing; the time of arrival would have no room in less than 428 dots. Glass and Chrome Rings are
+ * NOT measured: the owner of that car says that they cover as much as Performance. Seen in that car with Performance: the turn is clear from its upper edge on, and the time
+ * of arrival is there, all of it. The gauges still cover the turn's lower corners */
 void look_size(u32 *mm, u32 *safe)
 {
+  enum { SHADED_Y = 42, SHADED_ROWS = 328 };
   static const struct { u8 wide, high, y; u16 rows; } IS[SIZES] = { { 115, 69, 16, 352 }, { 144, 86, 4, 364 }, { 172, 103, 4, 364 } };
   int i = dim_looks[LOOK_SIZE];
   mm[0] = IS[i].wide; mm[1] = IS[i].high;
-  safe[0] = 96; safe[1] = IS[i].y; safe[2] = 448; safe[3] = IS[i].rows;
+  int shaded = dim_looks[LOOK_THEME] != THEME_MINIMALISTIC;
+  safe[0] = 96; safe[1] = shaded ? SHADED_Y : IS[i].y; safe[2] = 448; safe[3] = shaded ? SHADED_ROWS : IS[i].rows;
 }
 
 /* Without a layout an iPhone puts the turn card in a column at the side while it navigates, and moves the middle of the map away from that (0.10.1, in a car); it

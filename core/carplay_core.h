@@ -112,10 +112,11 @@ extern volatile int carplay_route;                     /* who guides a route: 0 
 void dim_map(int rate);                                /* pictures a second, 30 or 60; 0: off. Remembered for the next starts. An IHU 3.0 asks for 15, whatever is given here */
 /* What the iPhone draws there. 0 is how it is when nothing was chosen. A new choice counts at once where the map is there already, and is remembered. The iPhone's app decides what it
  * makes of it: Apple Maps is known to follow all of them, Google Maps the zoom, Waze none (klusekP's list, SensusCarPlay-Source docs/driver-display.md). */
-enum { LOOK_SHOW, LOOK_CARD, LOOK_ARRIVAL, LOOK_ZOOM, LOOK_SIZE, MAP_LOOKS };
+enum { LOOK_SHOW, LOOK_CARD, LOOK_ARRIVAL, LOOK_ZOOM, LOOK_SIZE, LOOK_THEME, MAP_LOOKS };      /* only ever added to at the end: kept in this order, and the page's commands are counted from it */
 enum { SHOW_BOTH, SHOW_MAP, SHOW_CARD, SHOWS };        /* LOOK_SHOW: the map with the next turn, the map alone, or the next turn alone */
 enum { CARD_TOP, CARD_LEFT, CARD_RIGHT, CARD_THEIRS, CARDS };      /* LOOK_CARD: where the next turn is on the map. THEIRS: the iPhone decides */
 enum { SIZE_NORMAL, SIZE_SMALL, SIZE_SMALLEST, SIZES };      /* LOOK_SIZE: how large the iPhone draws the turn, its borders and all writing: about 100, 80 and 67 %. Only from its next connection on */
+enum { THEME_MINIMALISTIC, THEME_GLASS, THEME_PERFORMANCE, THEME_CHROME_RINGS, THEMES };      /* LOOK_THEME: which one the car's driver display has, as only the driver can say. From the iPhone's next connection on */
 enum { ZOOM_MOST = 5 };                                /* LOOK_ZOOM: steps closer, or below 0 further away, from where the iPhone begins with each connection. LOOK_ARRIVAL: 1: no time of arrival */
 extern volatile int dim_looks[MAP_LOOKS];
 void dim_look(int what, int value);

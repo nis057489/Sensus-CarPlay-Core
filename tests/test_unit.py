@@ -19,14 +19,14 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 STORIES = ["show", "small", "menu", "jam", "silent", "nothing", "gone", "stale", "other", "othernone", "closed", "refused", "back", "busy", "leave", "own", "faster", "clock", "swipes", "broken", "early", "again", "tile", "smalltile", "rival", "connecting", "wrongplaces", "show_new", "menu_new", "leave_new", "tile_new", "other_new", "connecting_new", "wrongplaces_new",
-           "map", "maplook", "maplooklive", "mapchip", "mapkeys", "mapslow", "mapother", "map_new", "nextphone_new", "mapdown", "maptries", "mapflaps", "mapback", "mapwrong", "mapdeaf", "mapended", "mapbroken", "maptaken", "share", "shareknown", "shareother", "sharedown", "sharetwice", "early4", "direct", "directother", "directfew", "directstart", "sorting", "reverse", "reverse_call", "reverse_dark", "reverse_short", "reverse_end", "reverse_new", "lateword", "replug", "nextphone", "sametime", "lateend", "lastcall", "swapped", "secondchance", "fullline", "oldtouches", "camerareplug", "camerareplugsoon", "camerareplugafter", "camerareplugmoment", "stopcopy", "mapthreads", "twice", "twice_word", "queuelock"]
+           "map", "maplook", "maplooklive", "maptheme", "mapchip", "mapkeys", "mapslow", "mapother", "map_new", "nextphone_new", "mapdown", "maptries", "mapflaps", "mapback", "mapwrong", "mapdeaf", "mapended", "mapbroken", "maptaken", "share", "shareknown", "shareother", "sharedown", "sharetwice", "early4", "direct", "directother", "directfew", "directstart", "sorting", "reverse", "reverse_call", "reverse_dark", "reverse_short", "reverse_end", "reverse_new", "lateword", "replug", "nextphone", "sametime", "lateend", "lastcall", "swapped", "secondchance", "fullline", "oldtouches", "camerareplug", "camerareplugsoon", "camerareplugafter", "camerareplugmoment", "stopcopy", "mapthreads", "twice", "twice_word", "queuelock"]
 STORIES += [s + unit for s in ("freedgone", "pinch", "pinchpulled", "pinchuntied", "pinchlate", "pinchother", "together", "otherleft") for unit in ("", "_new", "_30")]
 STORIES += ["secondword", "othernone_30"]
 STORIES += ["burst"]
 STORIES += ["mapcamera", "mapcamera_new", "mapcamera_30"]
 STORIES += ["unasked", "unaskedfirst", "unaskedquick", "unaskedtile", "unaskedopen", "unaskedlate", "unaskedbusy", "unaskedleft", "unaskedagain", "unaskedthere", "unaskedaway", "unaskedown", "unaskedshut", "unaskedshutold", "unaskedshutown", "unaskedloan", "unaskedmore", "unaskedend", "unaskedendlarge", "waitsasked", "waitsleft", "adapterfirst", "cableonly"]
 STORIES += ["freed", "freed_30", "fewslots"]
-STORIES += [s + "_30" for s in ("older", "map", "maplook", "maplooklive", "mapthreads", "mapother", "mapdown", "maptries", "mapflaps", "mapback", "mapwrong", "mapdeaf", "mapended", "mapbroken", "mapslow", "maptaken", "mapover", "mapforced", "mapnospare", "mapneeds", "mapneedsdrawn", "mapdriver", "plane", "small", "menu", "jam", "playerless", "lateend", "silent", "nothing", "gone", "stale", "other", "wrongplaces", "closed", "refused", "back", "busy", "leave", "own", "faster", "clock", "swipes", "broken", "early", "again",
+STORIES += [s + "_30" for s in ("older", "map", "maplook", "maplooklive", "maptheme", "mapthreads", "mapother", "mapdown", "maptries", "mapflaps", "mapback", "mapwrong", "mapdeaf", "mapended", "mapbroken", "mapslow", "maptaken", "mapover", "mapforced", "mapnospare", "mapneeds", "mapneedsdrawn", "mapdriver", "plane", "small", "menu", "jam", "playerless", "lateend", "silent", "nothing", "gone", "stale", "other", "wrongplaces", "closed", "refused", "back", "busy", "leave", "own", "faster", "clock", "swipes", "broken", "early", "again",
                                 "rival", "connecting", "swapped", "secondchance", "nextphone", "away", "strange", "handed", "nolist", "toolate", "slow", "race", "race2", "covered", "coveredlong", "camerareplug", "camerareplugsoon", "camerareplugafter", "camerareplughome", "camerareplugend", "camerareplugcall", "camerareplugmoment", "camerastream", "camerarace", "cameratwice", "camerafirst", "reverse", "reverse_call", "reverse_short", "reverse_end", "reverse_late", "reverse_twice", "reverse_left", "reverse_cross", "reverse_pending", "owner2", "reverse_gap", "reverse_jam", "reverse_popup", "camerahomesees", "camerahome", "camerahomeback", "camerahomecall", "camerahomeend", "camerahomeother", "camerahomeunplug", "saysno", "notjoined", "nokey", "opening", "twice", "notmade", "queuelock",
                                 "rejoin", "rejoinpause", "rejoinsilent", "rejoinmutekept", "rejoinagain", "rejoinagain2", "rejoinagain3", "rejoinagain4", "rejoinagain5", "rejoinagain6", "rejoinagain7", "rejoincall", "rejoinlost", "rejoinself", "rejoinpulled", "rejoinend", "rejoinyank", "rejoinlate", "rejoinjam", "rejointired", "rejoinmark", "rejoinmend", "rejoinmend2", "stillfull", "notfull", "beginjam", "beginlost", "crossed", "rejoincamera", "rejoinpending", "rejoincovered", "rejoinring", "rejoinonce", "rejoinoff", "rejoinother", "otherphone", "rejoinendjam",
                                 "drawnwell", "drawncut", "drawnturn", "drawnpile", "drawnfails", "drawnslower",
@@ -2525,11 +2525,25 @@ def maplooklive():
     press(10, -1); advance(4000); check("from there three further away", zooms() == [0, 0, 1, 1, 1], zooms())
     press(4, 0); advance(500); press(8, 1); press(4, 60); until(lambda: props["dim"] == 5, 3000); check("chosen while the map was off: said once it is on", address().endswith("leftAligned"), Dim.commands[-1])
     n = len(Dim.commands); press(11, 2); press(11, 3); advance(1500); check("the border is for the next connection: nothing is said now", len(Dim.commands) == n and props["mapSize"] == 2, (Dim.commands[n:], props))
-    check("kept for the next start", open(real(HOME + "data\\map-look"), "rb").read() == bytes((0, 1, 0, 0xFF, 2)))
+    check("kept for the next start", open(real(HOME + "data\\map-look"), "rb").read() == bytes((0, 1, 0, 0xFF, 2, 0)))
     check("the map goes on, and CarPlay too", now_is("dim", "live") == (5, 2) and Dim.on_ours(), props)
     def size(): s = Dim.told["displays"][-1]; v = s["viewAreas"][0]["safeArea"]; return s["widthPhysical"], s["heightPhysical"], s["widthPixels"], s["heightPixels"], v["originXPixels"], v["originYPixels"], v["widthPixels"], v["heightPixels"]
     was = size(); Dim.alive = False; Car.unplug(); advance(1000); Dim.server(); advance(200); Dim.connect(pictures=5); Car.connect()
     check("the next connection: a larger display with as many dots", was == (115, 69, 640, 384, 96, 16, 448, 352) and size() == (172, 103, 640, 384, 96, 4, 448, 364), (was, size()))
+
+
+def maptheme():
+    """the driver display's theme covers the top of the map: the next iPhone keeps what matters out of it"""
+    put(HOME + "data\\map-look"); open(real(HOME + "data\\map-look"), "wb").write(bytes((0, 0, 0, 0, 1)))      # of a version without themes
+    map_on(60, pictures=40); advance(1200); live(); until(lambda: props["dim"] == 5, 3000)
+    def safe(): s = Dim.told["displays"][-1]; v = s["viewAreas"][0]["safeArea"]; return s["widthPixels"], s["heightPixels"], v["originXPixels"], v["originYPixels"], v["widthPixels"], v["heightPixels"]
+    def again(): Dim.alive = False; Car.unplug(); advance(1000); Dim.server(); advance(200); Dim.connect(pictures=5); Car.connect(); advance(500)
+    check("a file of a version without themes: it is read, with its thinner border, and nothing is covered", safe() == (640, 384, 96, 4, 448, 364) and not props.get("mapTheme"), (safe(), props))
+    n = len(Dim.commands); press(12, 2); press(12, 4); press(12, -1); advance(1500); check("Performance: nothing is said now", len(Dim.commands) == n and props["mapTheme"] == 2, (Dim.commands[n:], props))
+    again(); check("the next connection: the same picture, and its top is left free", safe() == (640, 384, 96, 42, 448, 328), safe())
+    press(11, 2); again(); check("also with the thinnest border", safe() == (640, 384, 96, 42, 448, 328), safe())
+    press(12, 0); again(); check("Minimalistic again: as it was with that border", safe() == (640, 384, 96, 4, 448, 364), safe())
+    check("kept for the next start", open(real(HOME + "data\\map-look"), "rb").read() == bytes((0, 0, 0, 0, 2, 0)))
 
 
 def mapthreads():
