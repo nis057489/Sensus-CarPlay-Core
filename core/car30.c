@@ -51,7 +51,7 @@ enum { LET_NOT, LET_ASK, LET_TAKEN };                  /* it failed, and the pho
  * that is noted until the phone has had its time. The camera or a call then finds it noted already, which is right for them; any other word of the menu's makes the car the owner, as ever.
  *
  * An iPhone on a wireless adapter first says yes and sends four whole pictures, which the decoder still holds. About a second later it gives the screen back, and 1.3 s after that it takes it by itself, for its
- * real pictures. Also seen in a car by mazzarin (Mjolnir 0.1.33), at each of three openings, and each time the car's own page came. So that no (`back`) is waited for longer.
+ * real pictures. Also seen in a car by mazzarin (Mjolnir 0.1.33), at each of three openings, and each time the car's own page came. So that no (`back`) is waited for longer. Those pictures may also be seen before that: only_a_page() in carplay.c.
  * 1: the phone has taken it. After this the screen is noted as the phone's, unless the menu has said something. */
 static int phone_took_it(u32 no_after, int back)                 /* its answer to the permission must not come after our question either; nothing is known that tells when all has come */
 {
@@ -60,7 +60,7 @@ static int phone_took_it(u32 no_after, int back)                 /* its answer t
   int had = dipo_word(PHONE_SAYS) == IT_HAS, took = 0;
   int kept_off = dipo_word(owner) == OWNER_CAR && dipo_word(dipo_at->status) == turn_said && dipo_poke_word(owner, OWNER_LENT);
   u32 most = back && kept_off ? TAKES_AGAIN_MS : ANSWER_MS;
-  if (no_after) LOG(back ? "[car] the iPhone gives the screen back, %u ms after it was asked, before anything was seen: it may take it again by itself" : "[car] the iPhone says no, %u ms after it was asked: it is asked again", no_after);      /* only now, as each ms counts */
+  if (no_after) LOG(back ? "[car] the iPhone gives the screen back, %u ms after it was asked, before anything of its own was seen: it may take it again by itself" : "[car] the iPhone says no, %u ms after it was asked: it is asked again", no_after);      /* only now, as each ms counts */
   while (!took && !carplay_ending && dipo_word(dipo_at->status) == turn_said && GetTickCount() - from < most) {
     if (kept_off && dipo_word(owner) != OWNER_LENT) break;  /* the iPhone is gone */
     if (back && (carplay_live == LIVE_ASKED || carplay_live == LIVE_NO)) carplay_live = carplay_wanted_full() ? LIVE_ASKED : LIVE_NO;      /* the page is told at once. It is waited for all the same, as the iPhone may still take the screen */

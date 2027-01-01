@@ -31,7 +31,7 @@ STORIES += [s + "_30" for s in ("older", "map", "maplook", "maplooklive", "mapth
                                 "rejoin", "rejoinpause", "rejoinsilent", "rejoinmutekept", "rejoinagain", "rejoinagain2", "rejoinagain3", "rejoinagain4", "rejoinagain5", "rejoinagain6", "rejoinagain7", "rejoincall", "rejoinlost", "rejoinself", "rejoinpulled", "rejoinend", "rejoinyank", "rejoinlate", "rejoinjam", "rejointired", "rejoinmark", "rejoinmend", "rejoinmend2", "stillfull", "notfull", "beginjam", "beginlost", "crossed", "rejoincamera", "rejoinpending", "rejoincovered", "rejoinring", "rejoinonce", "rejoinoff", "rejoinother", "otherphone", "rejoinendjam",
                                 "drawnwell", "drawncut", "drawnturn", "drawnpile", "drawnfails", "drawnslower",
                                 "takes", "takescamera", "takescall", "takesmenu", "takesend", "takesnew", "takeslate", "noyes", "noyessoon", "noyeslate", "noyesnever", "noyesafter", "noyescamera", "noyescall", "noyesmenu", "noyesend", "noyescovered", "noyesnew",
-                                "adapter", "adaptersoon", "adapterlate", "adapterterms", "adaptertwice", "adapternever", "adapteralways", "adaptercamera", "adaptercall", "adaptercovered", "adaptermenu", "adapterend", "adapterpulled", "adapterhome", "adapterleft", "adapterstop", "adapterstopgo", "adapterslow", "adapternew", "adapterseen")] + ["race", "race2"]
+                                "adapter", "adaptersoon", "adapterlate", "adapterterms", "adaptertwice", "adapternever", "adapteralways", "adaptercamera", "adaptercall", "adaptercovered", "adaptermenu", "adapterend", "adapterpulled", "adapterhome", "adapterleft", "adapterstop", "adapterstopgo", "adapterslow", "adapternew", "adapterseen", "adapterpage", "adapterpagenever", "adapterpagealways")] + ["race", "race2"]
 STORIES += [s + unit for s in ("ownpage", "ownaway", "ownaside", "ownbusy", "ownasked", "owntile", "ownopen", "ownstale", "ownlast", "owndown", "ownturn") for unit in ("", "_30")]
 STORIES += ["ownback", "ownend"]
 if "--shard" in sys.argv:                                                     # 2/6: only the second sixth of them, for several PCs at once
@@ -3522,6 +3522,27 @@ def adapternew():
 def adapterseen():
     """pictures of a usual iPhone have been seen when it gives the screen back: it is let go, as ever"""
     connected(); live(); advance(2000); Car.put(Car.PHONE_SAYS, 2); Car.put(Car.SCREEN + 0x1C, 0); Car.stop(); advance(1500); check("the page is there again", props["live"] == 0 and Car.get(Car.SCREEN + 0x1C) == 0, props); advance(5000); check("and it is not asked again", props["live"] == 0 and len(Car.asked_phone) == 1, (props, Car.asked_phone))
+
+
+def paged(**what):
+    """seen in a car with an Ottocast U2-Air Pro (0.6.16): its own page is four whole pictures, and the first one was on the screen 0.17 s before it gave the screen back. 0.755 s after that it took it by itself"""
+    gave = by_adapter(gives=2900, **what); Plane.holds = 3
+    check("its page is seen, and then it gives the screen back", until(lambda: props["live"] == 2, 9000) and "at" in drawn and until(lambda: gave, 9000), (gave, props, drawn)); return gave
+
+
+def adapterpage():
+    paged(takes=755); check("the screen is noted as lent soon after, and the page is told", until(lambda: kept_off() and props["live"] == 1, 100), (Car.get(Car.SCREEN + 0x1C), props)); adapter_shown(); check("asked once", len(Car.asked_phone) == 1, Car.asked_phone); ends_well()
+
+
+def adapterpagenever():
+    """it does not take the screen again: it is asked again"""
+    paged(takes=None); check("the picture comes", until(lambda: len(Car.asked_phone) == 2, 6000) and back_now(12000) and not Car.asked_menu, (Car.asked_menu, Car.asked_phone, props)); ends_well()
+
+
+def adapterpagealways():
+    """it never sends more than its page, however often it is asked"""
+    paged(takes=None, times=99); advance(60000); n = len(Car.asked_phone); advance(20000)
+    check("that does not go on for ever", props["live"] < 1 and len(Car.asked_phone) == n <= 6 and not Car.asked_menu, (props, Car.asked_phone)); ends_well()
 
 
 def reverse_left():

@@ -108,7 +108,8 @@ larger picture: the car's player fails with that ([why](#3-the-ring)), so the sc
 None of this is done before an adapter has been in the car. The first one is known by the screen going from the car to the phone though neither this app nor the menu has asked for it, and `data\adapter` keeps that. So the car's
 own page comes up once, and with a cable only nothing is ever noted ahead.
 
-An IHU 3.0 has its own way with an adapter: `phone_took_it()` in [core/car30.c](../core/car30.c).
+An IHU 3.0 has its own way with an adapter: `phone_took_it()` in [core/car30.c](../core/car30.c). What an adapter shows of its own comes in whole pictures only. As long as nothing else has come, giving the screen back
+is not the end, even if that page has been seen: `only_a_page()` in [core/carplay.c](../core/carplay.c).
 
 When the menu says something else (camera, call, message), the screen is the car's. The core waits, and asks again afterwards.
 

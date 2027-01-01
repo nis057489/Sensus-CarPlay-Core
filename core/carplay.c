@@ -87,11 +87,11 @@ static u32 looked;                                     /* the last carplay_look(
 /* One try to get a picture, from asking the phone to seeing something. While turn_phase is OURS:
  *   ASKED    nothing has been seen yet. The times count from `since`
  *   OPENING  the same, but the unit's filters are being made for what has come (a 3.0): nothing is overdue -> ASKED
- *   SEEN     pictures come and are decoded -> OPENING, if the iPhone begins a picture of another size; -> ASKED, while something else covers the display
+ *   SEEN     pictures come and are decoded -> OPENING, if the iPhone begins a picture of another size; -> ASKED, while something else covers the display; -> RETURNED, if that was only_a_page()
  * and while it is WAITING:
  *   QUIET    nothing is known of the phone: it is asked when the menu has been quiet for a while
  *   REFUSED  it has said no, and a yes may be right behind that: it is asked at once -> ASKED
- *   RETURNED it has given the screen back before anything was seen, and may take it again by itself: asked at once, too -> ASKED
+ *   RETURNED it has given the screen back before anything of its own was seen, and may take it again by itself: asked at once, too -> ASKED
  *   LET_GO   an adapter has let go of the screen, and takes it again by itself: it is not asked -> ASKED as soon as it has. The last picture stays */
 enum { QUIET, REFUSED, RETURNED, LET_GO, ASKED, OPENING, SEEN };
 static struct {
@@ -297,7 +297,12 @@ static __attribute__((noinline)) int ask(void)
   return AGAIN;
 }
 
-/* No picture since the phone was asked, on a unit where it can answer no */
+/* An adapter for CarPlay without a cable may show a page of its own first, in whole pictures only. Then it gives the screen back, and soon takes it by itself. An iPhone sends one whole picture, and after
+ * that what changes. Seen in a car (IHU 3.0, an Ottocast U2-Air Pro, 0.6.16): the page was on the screen 0.17 s before it gave that back. It was taken for the iPhone's picture and the end of it, so nobody
+ * noted the screen as lent, and as the adapter took it 0.755 s later, the menu switched to the car's own CarPlay page, which ended this app. 1: nothing else has come yet */
+static int only_a_page(void) { return ring_count.pictures == ring_count.keys; }
+
+/* No picture of the iPhone's own since the phone was asked, on a unit where it can answer no */
 STEP int answered(const picture_way *way, const rejoin_way *again, u32 now)
 {
   enum { RETURNS = 2 };                                /* so often in a row ANSWER_BACK is waited for */
@@ -310,7 +315,7 @@ STEP int answered(const picture_way *way, const rejoin_way *again, u32 now)
   if (is == ANSWER_BACK && shot.returned < RETURNS) {  /* a few times only: an iPhone that never sends more is given up by the tries */
     turn_to(WAITING, "the iPhone has given it back"); shot.returned++; shot.changed = now;
     shot.no_after = (now - shot.asked_at) | 1; shot.state = RETURNED;
-    picture_off(way);
+    picture_off(way); carplay_live = LIVE_ASKED;       /* its page may have been seen */
     return AGAIN;
   }
   return is == ANSWER_NEVER ? give_up(LIVE_NOT_BACK, "the iPhone does not answer") : ON;
@@ -361,7 +366,8 @@ STEP void watch(const picture_way *way, const rejoin_way *again, u32 now, int co
   speed(way, now);
   if (video_pictures != shot.decoded) {
     if (shot.state != SEEN && carplay_w) touches_here();      /* before anybody is told of the picture: a tap right after that would be lost until the next look */
-    shot.returned = 0; shot.decoded = video_pictures; shot.decoded_at = now; shot.given = ring_count.pictures; carplay_live = LIVE_YES;
+    if (again && !only_a_page()) shot.returned = 0;
+    shot.decoded = video_pictures; shot.decoded_at = now; shot.given = ring_count.pictures; carplay_live = LIVE_YES;
     if (now - shot.since > LONG_MS) shot.tries = 0;
     shot.state = SEEN;
   }
@@ -372,7 +378,7 @@ STEP void watch(const picture_way *way, const rejoin_way *again, u32 now, int co
     LOGD("[ring] %u pictures, %u kB, the largest %u; decoded %u, drawn %u; used %u, %u kept from the unit's player; %u MB free", ring_count.pictures, ring_count.bytes >> 10, ring_count.most, video_pictures, way->shown(), ring_used(), ring_count.hidden, unit_free_memory());
   }
   if (video_failed) { give_up(LIVE_NO_DECODER, "there is no decoder"); return; }
-  if (again && looked == now && shot.state != SEEN && answered(way, again, now) == AGAIN) return;
+  if (again && looked == now && (shot.state != SEEN || only_a_page()) && answered(way, again, now) == AGAIN) return;
   if (dipo.owner == OWNER_CAR && gave_back(now) == AGAIN) return;
   const char *why = what_is_wrong(way, now);
   if (!why) return;
