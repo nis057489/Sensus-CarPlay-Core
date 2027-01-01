@@ -17,7 +17,8 @@ from collections import Counter
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE, CODE_END, PLACES = 0x1E000, 0x38000, ("status", "client", "session", "ask_kind", "screen", "input", "ask", "ask_not", "stream")
 MOST_MOVED, UI_USED = 0x20000, 0x257D8
-SAME_CODE = {0x4971FD1F: 0x7FC789C7}                   # the sum of its code without addresses, for each build whose file we have read
+SAME_CODE = {0x4971FD1F: 0x7FC789C7, 0x0F5D5C05: 0x823C0420}       # the sum of its code without addresses, for each build whose file we have read
+UI_ELSEWHERE = {0x0F5D5C05}                            # its code has something else at UI_USED, so the third number of the line is not `ui`
 
 
 class Program:
@@ -79,6 +80,7 @@ def row_from(line):
     if like not in known: sys.exit("NO ROW: %08X is not in the table. Was the line read correctly?" % like)
     alike = [b for b, s in SAME_CODE.items() if s == code]
     if not alike: sys.exit("NO ROW: its code is not that of a build whose file we have read, so the places are not proven. Its DiPO.exe is needed")
+    if alike[0] in UI_ELSEWHERE: sys.exit("NO ROW: the code is the same as %08X, so the nine places are right. But %X is not its `ui`, as that code has something else at %X. Its DiPO.exe is needed for `ui`" % (alike[0], ui, UI_USED))
     row, kind = known[like]
     if known[alike[0]][1] != kind: sys.exit("NO ROW: the places are like %08X, but the code is that of %08X. Was the line read correctly?" % (like, alike[0]))
     print("the same code as %08X: this row goes into BUILDS in core/dipo.c" % alike[0])
