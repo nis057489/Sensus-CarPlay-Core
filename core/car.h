@@ -12,7 +12,7 @@ typedef struct {
   int (*due)(void);                                    /* after each carplay_look(), and right before the phone is asked: DUE_... LOST: the iPhone has no session any more, and has to be unplugged */
   int (*go)(void);                                     /* begins it. Gives carplay_live: LIVE_REJOIN if it has begun, which takes about ten seconds */
   int (*step)(void);                                   /* after that, in each round: LIVE_REJOIN until it is over, and then carplay_live after it */
-  int (*answer)(u32 waited, int comes);                /* OURS and no picture yet: ANSWER_NO: the iPhone has refused, BACK: it has given the screen back before anything was seen, NEVER: it has to be unplugged. comes: a stream has begun */
+  int (*answer)(u32 waited, int comes);                /* OURS and no picture of the iPhone's own yet: ANSWER_NO: the iPhone has refused, BACK: it has given the screen back before that, NEVER: it has to be unplugged. comes: a stream has begun */
   void (*closing)(void);                               /* the app ends, before the sizes are put back */
 } rejoin_way;
 
