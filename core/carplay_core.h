@@ -97,7 +97,7 @@ void carplay_fingers(int fingers);                     /* 2 or 1. Remembered for
  * stutter, freeze or stop CarPlay, and the unit may restart. It is there from the iPhone's next connection on, in the place of the car's own map,
  * which the driver has to have on show there. The middle screen comes first: when it falls behind, the map is turned off by itself. ---- */
 enum {
-  DIM_TOO_SLOW = -5,                                   /* the middle screen fell behind: off until the iPhone's next connection */
+  DIM_TOO_SLOW = -5,                                   /* the middle screen fell behind. It comes back by itself once that has kept up for ten seconds, three times at most; else with the iPhone's next connection */
   DIM_NO_DECODER,
   DIM_OTHER,                                           /* this unit has another DiPO.exe or DipoClient.dll than those it was made for. Nothing was changed */
   DIM_CLOSED,                                          /* DiPO.exe cannot be written */

@@ -14,7 +14,20 @@ volatile int dim_state, dim_rate;                      /* DIM_..., and what was 
 static volatile int on, changed, looks_new;            /* from the page */
 enum { LOOK_STEPS = 1, LOOK_ALL };                     /* looks_new: only the zoom or the size, or the address too */
 static int stream_now(void);
-static int strikes, slow;                              /* see dim_watch */
+/* The middle screen comes first.
+ *   BESIDE   the map is drawn -> ASIDE, when the middle screen falls behind
+ *   ASIDE    it is not drawn any more, and the car's own is there again. It is decoded on, so that it can be drawn again at any time -> CALM, LET_GO
+ *   CALM     the same, and the middle screen keeps up -> BESIDE after CALM_MS, MOST_RETURNS times for each stream; ASIDE, when pictures wait again; LET_GO
+ *   LET_GO   it still fell behind: the map is not decoded any more either, which is not to be undone before the iPhone connects anew */
+enum { BESIDE, ASIDE, CALM, LET_GO };
+enum { CALM_MS = 10000, MOST_RETURNS = 3 };            /* dim_watch() needs ten seconds for its two bad times. No log of a car has the map coming back yet */
+static struct {
+  int state;
+  u32 since;                                           /* in this state */
+  int returns;                                         /* so often it has come back since the iPhone's stream for the map began */
+  int strikes;                                         /* see dim_watch */
+} beside;
+static void beside_to(int state) { beside.state = state; beside.since = GetTickCount(); beside.strikes = 0; }
 /* An IHU 3.0 has one decoder, which the middle screen needs, and a weak processor: 14 to 15 a second went well in a car when 15 were asked for, and of 30 it drew 10
  * (Stormbreaker 0.1.8 and 0.1.12). Whatever is chosen counts as "on" there */
 enum { RATE_30 = 15 };
@@ -97,7 +110,7 @@ static void ask_for_key(u32 now, int session)
   static int live_was;
   int live = carplay_live, ended = live_was == LIVE_YES && live != LIVE_YES;
   live_was = live;
-  if (!wants_key || !stream_now() || over || slow > 1) return;
+  if (!wants_key || !stream_now() || over || beside.state == LET_GO) return;
   if (session != 3 && session != 4) return;            /* the cable was pulled: that ends CarPlay too, and says nothing about the asking */
   if (asks && ended) { no_asking = 1; asked_enough("CarPlay's picture ended after it was asked for"); return; }
   if (asks && now - asked_at >= ASK_EVERY - 500 && live == LIVE_YES && carplay_keys() != keys_then) { no_asking = 1; asked_enough("the iPhone sent a picture of the middle screen instead"); return; }
@@ -229,13 +242,12 @@ void map_look_new(int all) { if (all) looks_new = LOOK_ALL; else if (!looks_new)
 
 int map_gap(void) { return dim_rate > 30 && !carplay_plane ? 15 : 30; }  /* ms from one picture on the driver display to the next, at least: its chip takes over a new one 60 times a second */
 
-/* The middle screen comes first. Step 1: the map is not drawn any more, and the car's own is there again. Step 2: it is not decoded any more
- * either, which is not to be undone before the iPhone connects anew. */
 static void step_aside(const char *why)
 {
-  strikes = 0;
-  if (!slow++) { LOGE("[map] the middle screen falls behind beside it (%s): not drawn any more", why); display_show(0); }
-  else { LOGE("[map] and still does (%s): not decoded any more either", why); stop(); over = 1; }
+  if (beside.state == BESIDE) {
+    LOGE("[map] the middle screen falls behind beside it (%s): not drawn any more%s", why, beside.returns < MOST_RETURNS ? " for now" : "");
+    beside_to(ASIDE); display_show(0);
+  } else { LOGE("[map] and still does (%s): not decoded any more either", why); beside_to(LET_GO); stop(); over = 1; }
 }
 /* at once: pictures of the middle screen wait for their decoder, which loses them, and with them the stream, when 24 do. Not in its first three
  * seconds, as they wait there until the decoder is open */
@@ -244,17 +256,28 @@ static void look_at_middle(u32 now)
   static u32 live_since, full_since;
   if (carplay_live != LIVE_YES) { live_since = full_since = 0; return; }
   if (!live_since) live_since = now | 1;
-  if (!stream || slow > 1 || now - live_since < 3000 || carplay_waits() <= 10) { full_since = 0; return; }
+  if (!stream || beside.state == LET_GO || now - live_since < 3000 || carplay_waits() <= 10) { full_since = 0; return; }
   if (!full_since) full_since = now | 1;
-  if ((int)(now - full_since) >= (slow ? 300 : 100)) { full_since = 0; step_aside("its pictures wait"); }
+  if ((int)(now - full_since) >= (beside.state == BESIDE ? 100 : 300)) { full_since = 0; step_aside("its pictures wait"); }
+}
+static void come_back(u32 now)
+{
+  enum { FEW = 4 };                                    /* pictures that wait while the decoder keeps up. display.c draws the map only below 6 */
+  if (beside.state != ASIDE && beside.state != CALM) return;
+  int calm = beside.returns < MOST_RETURNS && stream && carplay_live == LIVE_YES && !carplay_lent && !beside.strikes && carplay_waits() <= FEW;
+  if (!calm) { if (beside.state == CALM) beside_to(ASIDE); return; }
+  if (beside.state == ASIDE) { beside_to(CALM); return; }
+  if (now - beside.since < CALM_MS) return;
+  beside_to(BESIDE); beside.returns++;
+  LOG("[map] the middle screen has kept up for %d s: drawn again, time %d of %d", CALM_MS / 1000, beside.returns, MOST_RETURNS);
 }
 /* and every five seconds, how it does on the whole: two bad times in a row are one too many */
 void dim_watch(u32 came, u32 decoded, u32 drawn)
 {
   int bad = (came >= 10 && decoded * 100 < came * 85) || (came >= 30 && drawn < 20);
-  if (!on || !stream || slow > 1 || !bad) { strikes = 0; return; }
+  if (!on || !stream || beside.state == LET_GO || !bad) { beside.strikes = 0; return; }
   LOG("[map] the middle screen does badly beside it: a second, %u came, %u decoded, %u drawn", came, decoded, drawn);
-  if (++strikes == 2) step_aside("on the whole");
+  if (++beside.strikes == 2) step_aside("on the whole");
 }
 
 static void numbers(u32 now)                           /* every five seconds: what it does and what it takes */
@@ -275,7 +298,8 @@ void map_beat(u32 now, int session)                    /* session: 3, 4: an iPho
   static u32 looked, taken, drawn_at, tries_at, held, since;
   static int tries, phone_was;
   if (changed) {
-    changed = 0; tries = 0; slow = slow > 1 ? slow : 0; strikes = 0;
+    changed = 0; tries = 0;
+    if (beside.state != LET_GO) beside_to(BESIDE);
     if (there) tell((u32)on);
     if (!on) dim_state = DIM_OFF;
     else if (dim_state <= 0) dim_state = DIM_WAITS;
@@ -285,7 +309,7 @@ void map_beat(u32 now, int session)                    /* session: 3, 4: an iPho
     if (!active || now - taken < 8) return;
     taken = now;
     if (!dipo_peek(AT(infos), &is, sizeof is) || is.came != was.came || is.came == is.ended) { if (is.ended != was.ended) say_end(); stop(); active = stream = 0; return; }
-    if (stream && slow < 2) take(now);
+    if (stream && beside.state != LET_GO) take(now);
     return;
   }
   if (!there) {
@@ -323,19 +347,20 @@ void map_beat(u32 now, int session)                    /* session: 3, 4: an iPho
     }
     if (!phone) held = 0; else if (!held) held = now | 1; else if (now - held > 20000 && now - held < 21000) { tries = 0; map_trying(0); }
     if (tries > 3) { was = is; tell(0); active = 0; give_up(DIM_GIVEN_UP); return; }
-    if (is.came != was.came) { stop(); begin(now); lost = 0; slow = strikes = 0; }
+    if (is.came != was.came) { stop(); begin(now); lost = 0; beside_to(BESIDE); beside.returns = 0; }
     stream = is.came != is.ended && !lost;
     if (!stream) stop();
     was = is;
-    int live = stream && frames && !need_key && !map_failed && !slow;
+    int live = stream && frames && !need_key && !map_failed && beside.state == BESIDE;
     if (live && phone) tries = 0;                      /* it connects with the map: that a wireless adapter keeps losing it is no reason to turn the map off for good */
-    dim_state = stream && map_failed ? DIM_NO_DECODER : slow ? DIM_TOO_SLOW : !phone && !stream ? DIM_WAITS : told != dim_rate || (stream && over) ? DIM_REPLUG : live ? DIM_LIVE : (stream && wants_key) || now - since < 20000 ? DIM_ASKED : DIM_NONE;
+    dim_state = stream && map_failed ? DIM_NO_DECODER : beside.state != BESIDE ? DIM_TOO_SLOW : !phone && !stream ? DIM_WAITS : told != dim_rate || (stream && over) ? DIM_REPLUG : live ? DIM_LIVE : (stream && wants_key) || now - since < 20000 ? DIM_ASKED : DIM_NONE;
     if (live && display_state <= 0 && (display_state != DISPLAY_NONE || !drawn_at || now - drawn_at > 10000)) { drawn_at = now | 1; display_show(1); }
     if (!live && display_state == DISPLAY_MAP) display_show(0);
     numbers(now);
   }
   look_at_middle(now);
-  if (stream && slow < 2 && now - taken >= 8) { taken = now; take(now); }
+  come_back(now);
+  if (stream && beside.state != LET_GO && now - taken >= 8) { taken = now; take(now); }
   ask_for_key(now, session);
 }
 
