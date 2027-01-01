@@ -9,4 +9,5 @@ int size_known(const u32 *v, int n);                   /* the first n of width, 
 int size_keep(void);                                   /* after each look: does what is wished. Gives carplay_size, or -1: it cannot be written, or is not what was expected */
 int size_settings(int ours);
 void size_put_back(int size);                          /* the app ends. size: the last carplay_size */
+void size_crashed(void);                               /* the app may be ending without an order: the next iPhone gets the unit's size. If it goes on, all is as it was 3 s later */
 enum { UNIT_W = 748, UNIT_H = 480 };

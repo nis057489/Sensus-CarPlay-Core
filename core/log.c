@@ -3,6 +3,8 @@
  * From SensusMirror. If the app gives a name for it, the lines also go to the folder that all apps share (ihu/applog.h), where a log collector finds them. */
 #include "internal.h"
 #include "../ihu/applog.h"
+#include "menu.h"
+#include "size.h"
 
 #define ROOM (512 * 1024u)
 #define FILE_MOST (6u * 1024 * 1024)                   /* then only what matters, and nothing after twice that */
@@ -70,14 +72,13 @@ static void to_disk(void)
 }
 
 /* a crash: written straight to the file, as there may be no later. The addresses are counted from ihu_main, whose place is in the log. */
-static LONG on_crash(void **info)
+static void say_crash(void **info)
 {
   static int count;
   static char t[900];
   const DWORD *r = info[0], *c = info[1];              /* EXCEPTION_RECORD; CONTEXT: flags, r0 to r12, sp, lr, pc, psr */
   DWORD put;
-  if (r[0] >> 30 == 3 && r[0] != 0xE06D7363) display_crashed();      /* first of all: the driver display is the car's again. Not for a C++ throw, which is caught */
-  if (count++ > 5 || out == INVALID_HANDLE_VALUE) return 0;
+  if (count++ > 5 || out == INVALID_HANDLE_VALUE) return;
   int n = fmt(t, sizeof t, "\r\nERROR [crash] code %x at %x, address %x %x\r\n", r[0], r[3], r[4] ? r[5] : 0, r[4] > 1 ? r[6] : 0);
   for (int i = 1; i <= 17; i++) n += fmt(t + n, (int)sizeof t - n, "%s=%x ", i == 14 ? "sp" : i == 15 ? "lr" : i == 16 ? "pc" : i == 17 ? "psr" : i > 10 ? "r1+" : "r", c[i]);
   n += fmt(t + n, (int)sizeof t - n, "\r\nthis program's ihu_main is at %x; stack:", (u32)ihu_main);
@@ -86,6 +87,14 @@ static LONG on_crash(void **info)
   WriteFile(out, t, (DWORD)n, &put, 0);
   FlushFileBuffers(out);
   applog_write(t, (unsigned)n);
+}
+static LONG on_crash(void **info)
+{
+  const DWORD code = *(const DWORD *)info[0];
+  int ends = code >> 30 == 3 && code != 0xE06D7363;    /* not a C++ throw, which is caught */
+  if (ends) display_crashed();                         /* first of all: the driver display is the car's again */
+  say_crash(info);
+  if (ends) { size_crashed(); menu_crashed(); }        /* and what the next iPhone is told, and DiPO.exe is not left waiting: these may take a moment */
   return 0;                                            /* EXCEPTION_CONTINUE_SEARCH */
 }
 

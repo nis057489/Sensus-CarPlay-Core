@@ -64,7 +64,7 @@ enum { SERVER_COPY = 0x1C, SERVER_SESSION = 0x24 };    /* the server's two point
 u32 into_at;
 int into_has_map;
 static u32 lib;
-static int which, refused;
+static int which, refused, closed;                      /* closed: so often in a row it could not be put there */
 
 static int known(int i)
 {
@@ -143,7 +143,7 @@ static int install(void)                               /* 1: it is there; 0: not
   if (!flush || !mine || !back) goto end;
   for (int i = 0; i < DOES; i++) if (!(p->does[i] = (u32)dll_function(DOES_NAME[i].net ? ws : core, DOES_NAME[i].name))) goto end;
   u32 at = into_room(front);
-  if (!at) { LOGE("[inside] no memory in DiPO.exe, error %u", GetLastError()); goto end; }
+  if (!at) { LOG("[inside] no memory in DiPO.exe, error %u", GetLastError()); goto end; }
   p->magic = INSIDE_MAGIC; p->bytes = front; p->lib = lib; p->at = LIBRARY[which].at; p->input = dipo_at->input;
   p->reader = at + (u32)__builtin_offsetof(inside, thunk[HOOK_READER]);
   for (int i = 0; i < HOOKS; i++) {
@@ -169,11 +169,12 @@ int into_ready(u32 now)
 {
   static u32 tried;
   if (refused) return refused;
-  if (tried && now - tried < (into_at ? 30u : 100u)) return into_at != 0;      /* the iPhone asks soon after there is a server */
+  if (tried && now - tried < (into_at ? 30u : into_pause(closed))) return into_at != 0;      /* the iPhone asks soon after there is a server */
   tried = now | 1;
   if (into_at) { attach(); return 1; }
   int is = install();
+  if (is == INTO_CLOSED && ++closed < INTO_TRIES) return 0;      /* there may be memory in a moment. A `refused` turns the map off, also for the next start */
   if (is < 0) refused = is;
   return is;
 }
-void into_gone(void) { into_at = 0; refused = 0; }     /* DiPO.exe has ended, and with it all that was in it */
+void into_gone(void) { into_at = 0; refused = closed = 0; }     /* DiPO.exe has ended, and with it all that was in it */

@@ -41,8 +41,21 @@ static int tell(int ours)                          /* 0: it cannot be written; -
 
 static int told_ours(void) { u32 t[4]; return dipo.told && dipo_peek(dipo.told + TOLD_SIZE, t, sizeof t) && size_known(t, 4) == 1; }
 
+static volatile u32 crashed;                           /* when. 0: it has not. Set by the thread that broke off, cleared by carplay.c's */
+void size_crashed(void)                                /* on the thread that broke off. NOT seen in a car */
+{
+  if (carplay_link <= 0 || (carplay_size != 1 && carplay_size != 2) || !__sync_bool_compare_and_swap(&crashed, 0, GetTickCount() | 1)) return;
+  size_put_back(carplay_size);
+}
+
 int size_keep(void)
 {
+  enum { GOES_ON_MS = 3000 };                          /* the unit ends a program that has crashed long before that. An assumption: it has not been measured */
+  if (crashed) {                                       /* until it is clear whether there is an end, nothing is written over that */
+    if ((int)(GetTickCount() - crashed) < GOES_ON_MS) return carplay_size;
+    crashed = 0;
+    if (!size_wish) size_wish = 1;
+  }
   u32 v[6], t[4];
   int wish = size_wish, alone = dipo.session <= NO_PHONE || !dipo.told || size_between;      /* no iPhone, or none has been told a size yet, though the first may be connecting */
   if (!dipo.settings || !dipo_peek(dipo.settings, v, sizeof v)) return 0;

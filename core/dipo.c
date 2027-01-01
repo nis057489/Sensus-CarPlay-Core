@@ -102,12 +102,14 @@ int dipo_alone(void)
 /* ---- which build it is ---- */
 enum { PART = 1024 };
 static u32 part[PART];                                 /* of the code; for the two below */
+static int unread;                                     /* so often in a row: the log has the first one only, as find() tries again and again */
+static int cannot_read(u32 at) { if (!unread++) LOGE("[car] DiPO.exe cannot be read at %x, error %u", at, GetLastError()); return 0; }
 int dipo_checksum(u32 at, u32 bytes, u32 *sum)              /* FNV-1a over 32-bit words. 0: it cannot be read */
 {
   *sum = SUM_BEGIN;
   for (u32 n; bytes; at += n, bytes -= n) {
     n = bytes < sizeof part ? bytes : sizeof part;
-    if (!dipo_peek(at, part, n)) { LOGE("[car] DiPO.exe cannot be read at %x, error %u", at, GetLastError()); return 0; }
+    if (!dipo_peek(at, part, n)) return cannot_read(at);
     for (u32 i = 0; i < n / 4; i++) *sum = sum_add(*sum, part[i]);
   }
   return 1;
@@ -124,9 +126,10 @@ static int known(int may_under)
   while (b < end && b->sum != sum) b++;
   if (b == end) { LOGE("[car] this DiPO.exe is another one: %x. Nothing is changed", sum); other_read(BUILDS, end - BUILDS); return LINK_OTHER; }
   for (u32 at = CODE; at < CODE + CODE_BYTES; at += sizeof part) {
-    if (!dipo_peek(at, part, sizeof part)) { LOGE("[car] DiPO.exe cannot be read at %x, error %u", at, GetLastError()); return LINK_CLOSED; }
+    if (!dipo_peek(at, part, sizeof part)) { cannot_read(at); return LINK_CLOSED; }
     for (int i = 0; i < PART; i++) for (int k = 0; k < PLACES; k++) seen[k] += part[i] == (&b->status)[k];
   }
+  unread = 0;
   LOG("[car] this DiPO.exe is %x; its code has our places %u %u %u %u %u %u %u %u %u times", sum, seen[0], seen[1], seen[2], seen[3], seen[4], seen[5], seen[6], seen[7], seen[8]);
   for (int k = 0; k < PLACES; k++) if (!seen[k]) { LOGE("[car] it does not use %x. Nothing is changed", (&b->status)[k]); return LINK_OTHER; }
   const picture_way *way = b->kind->way;
@@ -142,7 +145,9 @@ int dipo_open(u32 id, int may_under)
   process = open_process(0, 0, id);
   if (!process) process = open_process(0x1F0FFF, 0, id);
   LOG("[car] DiPO.exe is process %x, handle %x, error %u", id, (u32)process, process ? 0 : GetLastError());
-  return process ? known(may_under) : LINK_CLOSED;
+  int is = process ? known(may_under) : LINK_CLOSED;
+  if (process && is == LINK_CLOSED) { CloseHandle(process); process = 0; }      /* it is tried again, see find() */
+  return is;
 }
 
 /* ---- what is noted there ---- */

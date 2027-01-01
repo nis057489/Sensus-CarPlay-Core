@@ -73,9 +73,11 @@ u32 carplay_keys(void);                                /* whole pictures of the 
 void map_trying(int on);                               /* a mark while an iPhone connects: does the unit go down with it? */
 
 /* ---- into.c: what runs inside DiPO.exe (inside.c). On carplay.c's thread ---- */
-enum { INTO_CLOSED = -2, INTO_OTHER };                 /* it cannot be written; another library. That stays so until DiPO.exe has started anew */
+enum { INTO_CLOSED = -2, INTO_OTHER };                 /* it cannot be written, also not some time later; another library. That stays so until DiPO.exe has started anew */
 extern u32 into_at;                                    /* where its memory is there; 0: nowhere yet */
 extern int into_has_map;                               /* 1: this library is one that it can do the map with */
+enum { INTO_TRIES = 8 };                               /* DiPO.exe has no memory, or cannot be written: so often in a row it is tried */
+static inline u32 into_pause(int tries) { return 100u << tries; }      /* ms until the next one: 25 seconds in all. How long a unit is without memory has NOT been seen in a car */
 int into_ready(u32 now);                               /* as often as you like. 1: it is there, and in the library's present server; 0: not yet; below 0: INTO_... */
 u32 into_room(u32 bytes);                              /* more memory there */
 void into_gone(void);

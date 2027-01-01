@@ -82,6 +82,11 @@ How many pictures really come is up to the iPhone.
 The iPhone sends video only while CarPlay is on the screen. The menu says so with a call through shared memory
 (`UI_FUNCDB_QUEUE_FUNCTION_nn`, a lock and two events), and `menu_say()` makes the same call. After its answer `DiPO.exe` waits for the first
 event once more, **without a limit**. Whoever makes this call has to set that event again, or the car has no CarPlay any more until it restarts.
+So when a thread of the app's crashes, the app does not end before such a call is over (`menu_crashed()`). And if an app was ended by force in the middle of one, the next start finds an answer that nobody has taken for two seconds,
+and lets `DiPO.exe` go (`menu_free_left()`). Only shown in the emulator.
+
+After a crash the next iPhone gets the car's own size (`size_crashed()`), as the car's own CarPlay cannot show the large one. If the app goes on after all, it is the large one again three seconds later. An app that is ended by force
+cannot do that: then the large size stays until the app is started again, or the head unit. Only shown in the emulator.
 
 An iPhone that is still connecting (3 at `SESSION`, connected is 4) is not asked. Even after that, its first word is that the car has the screen. If
 the core has asked before that, `DiPO.exe` takes back what the core has noted, and the menu switches to the car's own CarPlay page, which ends the
@@ -282,6 +287,7 @@ on. That has not been seen in a car yet.
 **The middle screen comes first.** It is still asked for at 60 a second (Lysview goes down to 30), and the map's threads are less urgent than all of
 its own. When ten of its pictures wait for the decoder for a tenth of a second, or two times five seconds in a row are bad (`dim_watch`), the map is not
 drawn any more. If that does not help, it is not decoded either, until the iPhone's next connection.
+Pictures that wait in the first three seconds of a stream do not count: an adapter that takes the screen again sends all that it has kept at once. Only shown in the emulator.
 
 The log says every five seconds how many pictures of the map came and were drawn, and what that took (`[map] a second: ...`). When its connection ends, it says
 how and when (`[map] its connection ended at ...`): the iPhone has closed it, the network has an error (10054: it was broken off; 10053: given up; 10050 to 10052:

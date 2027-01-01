@@ -10,6 +10,7 @@ typedef struct { u32 bytes, room, put, got, state, data[4]; } queue;
 enum { QUEUE_ROOM = 0x10400, FREE = 0, CALLED = 1, ANSWERED = 3, DONE };      /* 2: it runs. ANSWERED: but the answer did not fit */
 static volatile queue *calls;
 static HANDLE calls_lock, calls_event, calls_wake;
+static volatile int in_call;                           /* until its end DiPO.exe waits for us */
 
 static int find_calls(void)
 {
@@ -78,6 +79,7 @@ int menu_call(const u32 *words, int n, int (*before)(void), const char *what)
       calls->got = 0; for (int k = 0; k < n; k++) calls->data[k] = words[k];
       if (!words[0]) our_word = words[1];
       calls->put = 4 * (u32)n;
+      in_call = 1;
       __sync_synchronize();
       calls->state = CALLED;
       SetEvent(calls_event); SetEvent(calls_wake);
@@ -93,12 +95,48 @@ int menu_call(const u32 *words, int n, int (*before)(void), const char *what)
     calls->state = FREE;
     ReleaseMutex(calls_lock);
     SetEvent(calls_event);
+    in_call = 0;
     if (state == DONE) LOG("[car] %s (%u), done after %u ms", what, words[1], GetTickCount() - t);
     else LOGE("[car] %s (%u), but no answer: %u", what, words[1], state);
     return state == DONE ? SAY_DONE : SAY_FAILED;
   }
   LOGE("[car] its queue does not get free: %u", calls->state);
   return SAY_FAILED;
+}
+void menu_crashed(void)
+{
+  enum { CALL_MOST_MS = 4000 };                        /* menu_call() waits up to 2 s for the answer and 1 s for the lock */
+  for (u32 t = GetTickCount(); in_call && GetTickCount() - t < CALL_MOST_MS; ) Sleep(1);
+}
+
+/* An app that was ended by force after DiPO.exe's answer has not set the event that DiPO.exe waits for. Looked at once after our start, before we call ourselves:
+ *   UNLOOKED  -> OPEN; -> SETTLED, if there is no queue, or we have called already
+ *   OPEN      a call is on its way, and its answer is not there yet -> LIES
+ *   LIES      there is an answer that nobody has taken -> OPEN, when the next call comes; -> SETTLED after LEFT_MS, and DiPO.exe is let go
+ *   SETTLED   the queue was free, or is again
+ * NOT seen in a car */
+enum { SETTLED, UNLOOKED, OPEN, LIES };
+static struct { volatile queue *at; u32 since; } left;      /* carplay.c's thread's, as is menu_left */
+int menu_left = UNLOOKED;
+static void left_to(int state, u32 now) { menu_left = state; left.since = now; }
+void menu_free_left(u32 now)
+{
+  enum { LEFT_MS = 2000, LOCK_MS = 200 };              /* LEFT: our own calls take an answer within milliseconds. How long the menu needs has NOT been measured: this is taken to be plenty */
+  if (menu_left == UNLOOKED) {
+    if (calls || !find_calls()) { left_to(SETTLED, now); return; }
+    left.at = calls; calls = 0;                        /* the others here take a queue that is known for one that we have called through */
+    left_to(OPEN, now);
+  }
+  u32 state = left.at->state;
+  if (state == FREE) { left_to(SETTLED, now); return; }
+  if (state < ANSWERED) { menu_left = OPEN; return; }
+  if (menu_left == OPEN) { left_to(LIES, now); return; }
+  if (now - left.since < LEFT_MS || !unit_locked(calls_lock, LOCK_MS)) return;
+  int still = left.at->state >= ANSWERED;
+  if (still) left.at->state = FREE;
+  ReleaseMutex(calls_lock);
+  if (still) { SetEvent(calls_event); LOG("[car] DiPO.exe has waited for a caller that is gone: it is let go"); }
+  left_to(SETTLED, now);
 }
 int menu_say(u32 what, int (*before)(void)) { const u32 words[] = { 0, what }; return menu_call(words, 2, before, "said what is on the screen"); }      /* function 0 */
 int menu_word(void) { return words_stay && calls && !calls->data[0] ? (int)calls->data[1] : -1; }

@@ -12,4 +12,7 @@ int menu_word(void);                                   /* the last word, whoever
 int menu_spoke(u32 now);                               /* 1: somebody has said something within the last 100 ms, so it may just have been noted */
 int menu_ours_is_last(u32 what);                       /* the last thing in the queue is this word */
 void menu_no_word(void);                               /* we have said nothing yet */
+void menu_crashed(void);                               /* waits until a call that another thread of ours is in is over */
+extern int menu_left;                                  /* not 0: menu_free_left() has something to do */
+void menu_free_left(u32 now);                          /* a caller that was ended in its call has left DiPO.exe waiting: it is let go, once after our start */
 void menu_gone(void);                                  /* DiPO.exe has ended: its queue is looked for anew */

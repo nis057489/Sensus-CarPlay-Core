@@ -18,6 +18,7 @@
 #include "adapter.h"
 #include "marks.h"
 #include "both.h"
+#include "menu.h"
 #include "page.h"
 #include "ring.h"
 #include "size.h"
@@ -412,6 +413,7 @@ STEP int run(const picture_way *way, const rejoin_way *again, u32 start)
     if (turn_phase && way->under) place_under();
     int wakes = adapter_wakes;
     if (!look_there(way, again, now, wakes, &once_more)) return 0;
+    if (menu_left) menu_free_left(now);
     map_beat(now, (int)dipo.session);
     if (pinch_wakes) pinch_beat(now, (int)dipo.session);
     if (wakes > 1 && looked != now) adapter_beat(now, 0, carplay_where && wants);      /* else it was done with the look */
@@ -451,16 +453,18 @@ int carplay_run_30(u32 now) { return run(&ON_30, &rejoin_30, now); }
 /* 1: DiPO.exe has been found, and is one that is known */
 static int find(u32 now)
 {
-  enum { EVERY_MS = 2000 };
+  enum { EVERY_MS = 2000, RARELY_MS = 30000, SOON = 10 };      /* the first ten times soon, then rarely: how long it can be out of reach has NOT been seen in a car */
   static u32 searched, id;
+  static int closed;                                   /* so often in a row it was out of reach: it may have only just started, so that need not stay so */
   static int may;                                      /* the page may come after us */
   int retry = may != may_under;
-  if (!retry && searched && now - searched < EVERY_MS) return 0;
+  if (!retry && searched && now - searched < (closed < SOON ? EVERY_MS : RARELY_MS)) return 0;
   may = may_under;
   searched = now | 1;
-  if ((carplay_link < 0 && carplay_link != LINK_RIVAL && !retry) || !(id = dipo_programs())) return 0;
+  if ((carplay_link == LINK_OTHER && !retry) || !(id = dipo_programs())) return 0;
   if (dipo_rival || !dipo_alone()) { if (carplay_link != LINK_RIVAL) LOG("[car] another app shows CarPlay in this way already: nothing is changed"); carplay_link = LINK_RIVAL; return 0; }
   int link = dipo_open(id, may);
+  closed = link == LINK_CLOSED ? closed + 1 : 0;
   if (link > 0) {
     const picture_way *way = its_way();
     size_rate(dipo_at->fps);
