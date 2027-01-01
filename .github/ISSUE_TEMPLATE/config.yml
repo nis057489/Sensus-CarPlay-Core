@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: I use CarPlay Full
+    url: https://github.com/nis057489/Sensus_Fullscreen_Carplay/issues/new/choose
+    about: Problems, ideas and cars that are not supported in the app CarPlay Full go there. We bring them here if the cause is in the core.

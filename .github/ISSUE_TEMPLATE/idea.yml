@@ -1,0 +1,38 @@
+name: Idea or request
+description: Something that the core could do for apps, or do better
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look through the [open ideas](https://github.com/nis057489/Sensus-CarPlay-Core/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement) and the [open questions](https://github.com/nis057489/Sensus-CarPlay-Core/blob/main/docs/how-it-works.md#open-questions) first. One idea for each issue, please.
+        Is it about the pages or settings of CarPlay Full? Then it belongs [there](https://github.com/nis057489/Sensus_Fullscreen_Carplay/issues/new/choose).
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it help with?
+      description: What an app, or its user, has to do today instead.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How could it work?
+      description: If you know. For a place in one of the unit's programs, name the file, its checksum and the address. Say what it would cost in speed.
+  - type: input
+    id: ihu
+    attributes:
+      label: Car and IHU version
+      description: If it matters for the idea.
+      placeholder: XC60, 2020, IHU 3.2
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Pictures, or another project that does it already.
