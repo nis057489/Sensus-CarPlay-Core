@@ -77,7 +77,7 @@ enum { INTO_CLOSED = -2, INTO_OTHER };                 /* it cannot be written; 
 extern u32 into_at;                                    /* where its memory is there; 0: nowhere yet */
 extern int into_has_map;                               /* 1: this library is one that it can do the map with */
 int into_ready(u32 now);                               /* as often as you like. 1: it is there, and in the library's present server; 0: not yet; below 0: INTO_... */
-u32 into_room(u32 bytes);                              /* more memory there */
+u32 into_room(u32 bytes, u32 protect);                 /* more memory there. protect: PAGE_..., to be run only where code goes */
 void into_gone(void);
 
 /* ---- pinch.c ---- */

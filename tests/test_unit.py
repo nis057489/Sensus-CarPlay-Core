@@ -1136,7 +1136,8 @@ class Dim:
         if arg(0) == 0x5002 or not Dim.alive: Dim.closed = True
         return 0
     def allocate():
-        assert files[arg(0)] == "DiPO.exe" and arg(3) == 0x3000 and arg(4) == 0x40
+        assert files[arg(0)] == "DiPO.exe" and arg(3) == 0x3000
+        assert arg(4) == (0x04 if arg(2) == 0x180000 else 0x40), "only the code may be run, not the map's buffers: protection %x for %x bytes" % (arg(4), arg(2))
         r, Dim.room_at = Dim.room_at, Dim.room_at + (arg(2) + 0xFFFF & ~0xFFFF); assert Dim.room_at <= Dim.END; return r
     def kernel():
         what, w = arg(1), arg(2)

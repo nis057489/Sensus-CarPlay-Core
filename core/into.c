@@ -59,6 +59,7 @@ static const struct { const part *code; u32 parts, sum; int map; lib_places at; 
 };
 enum { LIBRARIES = sizeof LIBRARY / sizeof *LIBRARY };
 enum { SERVER_COPY = 0x1C, SERVER_SESSION = 0x24 };    /* the server's two pointers that lead to us */
+enum { PAGE_EXECUTE_READWRITE = 0x40 };                /* Windows' number, which ihu/ce.h does not have */
 #define AT(what) (into_at + (u32)__builtin_offsetof(inside, what))
 
 u32 into_at;
@@ -96,10 +97,10 @@ static void attach(void)
   if (dipo_poke(AT(key_wanted), &none, 4) && dipo_poke(AT(client_session), &none, 4) && dipo_poke(AT(fingers), &none, 4) && dipo_poke(server + SERVER_SESSION, &session, 4) && dipo_poke(server + SERVER_COPY, &copy, 4)) LOG("[inside] in place, in the server at %x", server);
 }
 
-u32 into_room(u32 bytes)
+u32 into_room(u32 bytes, u32 protect)
 {
   void *(*get)(HANDLE, void *, DWORD, DWORD, DWORD) = dll_function(dll_load("coredll.dll"), "VirtualAllocEx");
-  return get ? (u32)get(dipo_process(), 0, bytes, 0x3000, 0x40) : 0;      /* MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE */
+  return get ? (u32)get(dipo_process(), 0, bytes, 0x3000, protect) : 0;   /* MEM_COMMIT | MEM_RESERVE */
 }
 
 /* a touch screen for two fingers: each with its number, without which an iPhone takes them for one, whether it touches, and x and y from 0 to 32767 */
@@ -142,7 +143,7 @@ static int install(void)                               /* 1: it is there; 0: not
   int is = INTO_CLOSED;
   if (!flush || !mine || !back) goto end;
   for (int i = 0; i < DOES; i++) if (!(p->does[i] = (u32)dll_function(DOES_NAME[i].net ? ws : core, DOES_NAME[i].name))) goto end;
-  u32 at = into_room(front);
+  u32 at = into_room(front, PAGE_EXECUTE_READWRITE);  /* our code is in it */
   if (!at) { LOGE("[inside] no memory in DiPO.exe, error %u", GetLastError()); goto end; }
   p->magic = INSIDE_MAGIC; p->bytes = front; p->lib = lib; p->at = LIBRARY[which].at; p->input = dipo_at->input;
   p->reader = at + (u32)__builtin_offsetof(inside, thunk[HOOK_READER]);
