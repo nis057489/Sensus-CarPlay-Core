@@ -262,8 +262,9 @@ the changes below it has run in an XC40 too.
 **No picture may be left out.** The iPhone sends one whole picture by itself, the first. If it is gone, as when the app is opened while the iPhone is
 connected, `ask_for_key()` in `map.c` asks for another with `forceKeyFrame`. The screen's `uuid` has to be in `params`: beside the type, as
 Lysview 2.0 has it, the iPhone sends one of the middle screen, and CarPlay ended with that in a car
-([reported here](https://github.com/Zephyre195/lysviewv2.0/issues/1)). It is asked three times at most, and never again if the middle screen's comes
-or CarPlay ends. In a car the picture came 0.1 seconds after it was asked for.
+([reported here](https://github.com/Zephyre195/lysviewv2.0/issues/1)). It is asked three times at most for each lost one, ten times in all, and never again if the middle screen's comes
+or CarPlay ends. The ten are counted anew once it has answered and was not asked again for a minute, so that
+single losses on a long drive do not add up. That minute is chosen, not measured in a car. In a car the picture came 0.1 seconds after it was asked for.
 
 **Only one route.** `carplay_route` says who guides one: the iPhone or the car's own navigation. The one that starts ends the other's: DiPO.exe
 tells the iPhone (`notifyRouteGuideStatus`). So the driver display has to show the car's map, without a route in it. For that the car has a setting: **Settings**, **My Car**, **Displays**,

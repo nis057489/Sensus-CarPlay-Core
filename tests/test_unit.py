@@ -24,6 +24,7 @@ STORIES += [s + unit for s in ("freedgone", "pinch", "pinchpulled", "pinchuntied
 STORIES += ["secondword", "othernone_30"]
 STORIES += ["burst"]
 STORIES += ["mapcamera", "mapcamera_new", "mapcamera_30"]
+STORIES += ["mapoften", "mapoften_new", "mapoften_30"]
 STORIES += ["unasked", "unaskedfirst", "unaskedquick", "unaskedtile", "unaskedopen", "unaskedlate", "unaskedbusy", "unaskedleft", "unaskedagain", "unaskedthere", "unaskedaway", "unaskedown", "unaskedshut", "unaskedshutold", "unaskedshutown", "unaskedloan", "unaskedmore", "unaskedend", "unaskedendlarge", "waitsasked", "waitsleft", "adapterfirst", "cableonly"]
 STORIES += ["freed", "freed_30", "fewslots"]
 STORIES += [s + "_30" for s in ("older", "map", "maplook", "maplooklive", "mapthreads", "mapother", "mapdown", "maptries", "mapflaps", "mapback", "mapwrong", "mapdeaf", "mapended", "mapbroken", "mapslow", "maptaken", "mapover", "mapforced", "mapnospare", "mapneeds", "mapneedsdrawn", "mapdriver", "plane", "small", "menu", "jam", "playerless", "lateend", "silent", "nothing", "gone", "stale", "other", "wrongplaces", "closed", "refused", "back", "busy", "leave", "own", "faster", "clock", "swipes", "broken", "early", "again",
@@ -2625,6 +2626,19 @@ def mapdeaf():
     check("the next connection has the map again", until(lambda: props["dim"] == 5, 6000), props)
 
 
+def mapoften():
+    """a picture of the map is lost now and then on a long drive, and each time a whole one comes when it is asked for: that does not add up until the map is gone for good"""
+    map_on(30); advance(1200); live(); check("the map is there", until(lambda: props["dim"] == 5, 3000), props); advance(1500)
+    def lost_again():
+        n = len(asked_for()); lose()
+        return until(lambda: len(asked_for()) > n, 1000) and until(lambda: props["dim"] == 5, 1000) and (advance(500), props["dim"])[1] == 5
+    check("ten times in a row: it comes back each time", all(lost_again() for _ in range(10)), (props, len(asked_for())))
+    advance(61000); check("once more after a minute in which it ran: it comes back", lost_again(), (props, len(asked_for()), the_log()[-400:]))
+    check("and nine times more", all(lost_again() for _ in range(9)), (props, len(asked_for())))
+    lose(); check("without such a minute the eleventh is one too many, as before", until(lambda: props["dim"] == 2, 3000) and len(asked_for()) == 20, (props, len(asked_for())))
+    check("the car has its display back, and CarPlay goes on", Dim.untouched() and props["live"] == 2, props)
+
+
 # the map's connection ends while CarPlay runs: the log says how, and when
 def map_ends(what, how, does):
     n = len(the_log()); then = now; does(); advance(500)
@@ -3661,5 +3675,5 @@ broken = [hex(a) for a, n in sizes.items() if bytes(uc.mem_read(a + n, 16)) != b
 check("no write behind a block of memory", not broken, broken)
 errors = [x for x in the_log().splitlines() if "ERROR" in x or " there is no " in x]
 if VERBOSE: print(the_log())
-check("no errors in the log but those expected", STORY in ("unaskedbusy", "unaskedmore", "ownbusy", "ownturn", "ownback", "ownend", "adapteralways", "drawncut", "drawnturn", "drawnpile", "drawnfails", "mapslow", "mapwrong", "mapdeaf", "mapother", "mapdown", "maptries", "mapdriver", "sharedown", "sharetwice", "directstart", "broken", "silent", "busy", "lastcall", "secondchance", "nothing", "gone", "stale", "other", "othernone", "wrongplaces", "pinchother", "closed", "refused", "race", "race2", "toolate", "slow", "strange", "nolist", "notjoined", "nokey", "camerafirst", "covered", "notmade", "reverse_late", "rejoinpending", "rejoinsilent", "rejoinmutekept", "rejoinendjam", "rejoinlost", "rejointired", "rejoinmend", "rejoinmend2", "reverse_jam", "rejoinjam", "beginjam", "beginlost", "crossed") or CASE == "map_new" or not errors, errors)
+check("no errors in the log but those expected", STORY in ("unaskedbusy", "unaskedmore", "ownbusy", "ownturn", "ownback", "ownend", "adapteralways", "drawncut", "drawnturn", "drawnpile", "drawnfails", "mapslow", "mapoften", "mapwrong", "mapdeaf", "mapother", "mapdown", "maptries", "mapdriver", "sharedown", "sharetwice", "directstart", "broken", "silent", "busy", "lastcall", "secondchance", "nothing", "gone", "stale", "other", "othernone", "wrongplaces", "pinchother", "closed", "refused", "race", "race2", "toolate", "slow", "strange", "nolist", "notjoined", "nokey", "camerafirst", "covered", "notmade", "reverse_late", "rejoinpending", "rejoinsilent", "rejoinmutekept", "rejoinendjam", "rejoinlost", "rejointired", "rejoinmend", "rejoinmend2", "reverse_jam", "rejoinjam", "beginjam", "beginlost", "crossed") or CASE == "map_new" or not errors, errors)
 sys.exit(1 if fails else 0)

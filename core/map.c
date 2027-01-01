@@ -96,8 +96,8 @@ static void say_end(void)
 static u8 *record;
 static u32 at, frames, ring_at, began_at;              /* ring_at: the ring in DiPO.exe, which stays where it is while a stream runs */
 static h264_sps shape;                                 /* what the decoder is open for; width 0: it is not */
-static struct { int tries, all, harm, live; u32 at, keys; } ask;      /* since the last answer; since the stream began; harm: it has done some before; carplay_live at the last round; when; carplay_keys() then */
-enum { MOST_ASKS = 3, MOST_ASKS_ALL = 10, ASK_EVERY = 2000, ANSWER_MS = 1500, CONNECTS_MS = 1000 };      /* ANSWER: a picture of the middle screen that comes within that is no answer to it. CONNECTS: not asked while anything still connects */
+static struct { int tries, all, harm, live; u32 at, keys; } ask;      /* since the last answer; all: since the stream began, or since there was none for FORGET_MS; harm: it has done some before; carplay_live at the last round; when; carplay_keys() then */
+enum { MOST_ASKS = 3, MOST_ASKS_ALL = 10, ASK_EVERY = 2000, ANSWER_MS = 1500, CONNECTS_MS = 1000, FORGET_MS = 60000 };      /* FORGET: chosen, NOT measured in a car. ANSWER: a picture of the middle screen that comes within that is no answer to it. CONNECTS: not asked while anything still connects */
 
 static void stream_to(int next)
 {
@@ -109,7 +109,9 @@ static void stream_ends(void) { decoder_end(); stream_to(NONE); }
 
 /* An iPhone sends one whole picture of the map by itself, the first, so no picture may be left out: they wait in the ring. If that one is gone, it is
  * asked for another (key_wanted in inside.c). Lysview 2.0 asked in a way that gave one of the middle screen instead, 965 times in a car, and CarPlay's
- * picture ended with that. So it is asked a few times only, and never again once it answers with the middle screen or CarPlay ends. */
+ * picture ended with that. So it is asked a few times only, and never again once it answers with the middle screen or CarPlay ends. Once it has not
+ * been asked for a minute, those that it has answered do not count any more: else the eleventh lost picture, however far from the others, takes the map away
+ * until the iPhone's next connection. Shown in the emulator, NOT seen in a car. */
 static void broken(const char *why)
 {
   if (stream == BROKEN || stream == ASKED || stream == OVER) return;
@@ -133,6 +135,7 @@ static void ask_for_key(u32 now, int session)
     if (now - ask.at >= ANSWER_MS && live == LIVE_YES && carplay_keys() != ask.keys) { ask.harm = 1; asked_enough("the iPhone sent a picture of the middle screen instead"); return; }
     if (now - ask.at < ASK_EVERY) return;
   }
+  if (stream == BROKEN && now - ask.at >= FORGET_MS) ask.all = 0;      /* BROKEN, not ASKED: the last one was answered */
   if (ask.harm || ask.tries >= MOST_ASKS || ask.all >= MOST_ASKS_ALL) { asked_enough(ask.harm ? "asking did harm before" : "no whole picture came"); return; }
   if (session != STARTED || live == LIVE_ASKED || now - began_at < CONNECTS_MS) return;
   ask.keys = carplay_keys(); ask.at = now; ask.tries++; ask.all++;
