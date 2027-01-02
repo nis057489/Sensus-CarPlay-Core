@@ -84,6 +84,7 @@ The library separates hardware-specific behaviour from application logic, allowi
 
 - [Public C API](core/carplay_core.h)
 - [Implementation and reverse-engineering notes](docs/how-it-works.md)
+- [Wireless adapters and their quirks](docs/adapters.md)
 - [Testing infrastructure](docs/testing.md)
 - [Engineering and contribution guidelines](AGENTS.md)
 

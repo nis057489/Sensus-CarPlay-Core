@@ -15,6 +15,9 @@ static const part CODE_32[] = {
   { 0x1C79C, 9 }, { 0x1C840, 10 }, { 0x1C868, 10 }, { 0x1D88, 19 }, { 0x2D6C, 14 }, { 0x44040, 3 }, { 0x444F0, 21 }, { 0x44B80, 23 }, { 0x72E84, 9 }, { 0x7CA0C, 18 }, { 0x7CC44, 19 }, { 0x9F458, 18 }, { 0x7E384, 6 }, { 0x7E44C, 5 }, { 0x74D38, 6 }, { 0x74DF0, 8 },
 };
 #define SUM_32 0xFFAB90C8u
+/* what a phone says of itself as it connects (quirks.h). With a sum of its own: a library that differs only here still has the map and two fingers */
+static const part NAMES_32[] = { { 0x1CDD4, 22 }, { 0x1CB54, 1 }, { 0x1EFAC, 2 }, { 0x1F024, 31 }, { 0x7EC08, 4 }, { 0x7ECC8, 6 }, { 0x81F1C, 6 } };
+#define NAMES_SUM_32 0xBAF6A6A2u
 /* An IHU 3.0's (AirPlay 210.81). We have not had that file: the places, and this list with its sum, are from mazzarin's Stormbreaker 0.1.14 (GPL 2), which was
  * made from it. The sum is over all of them, so it fits that library only. */
 static const part CODE_30[] = {
@@ -33,7 +36,7 @@ static const part CODE_30[] = {
 };
 #define SUM_30 0xEE80186Cu
 
-static const struct { const part *code; u32 parts, sum; int map; lib_places at; } LIBRARY[] = {
+static const struct { const part *code; u32 parts, sum; int map; lib_places at; const part *names; u32 name_parts, name_sum; } LIBRARY[] = {
   { CODE_32, sizeof CODE_32 / sizeof *CODE_32, SUM_32, 1, {
     .client = 0xA2838, .copy = 0x74540, .made = 0x7956C, .event = 0x1D88, .asked = 0x7F410, .asks = 0x7594, .stack = 0x58 / 4, .from = 8, .conn = 89, .back = 94, .answers = 0x78E0,
     .hid = 0x7E44C, .screen = 0x7E384, .own = 0x9F458, .own_bytes = 71, .data_new = 0x1C79C, .data_at = 0x1C868, .data_bytes = 0x1C840, .dict_get = 0x1CAD4, .dict_set = 0x1CAF8,
@@ -44,7 +47,8 @@ static const struct { const part *code; u32 parts, sum; int map; lib_places at; 
     .dict_new = 0x1CA60, .dict_keys = 0x82E90, .dict_values = 0x82EA8, .dict_number = 0x26118, .dict_set_number = 0x2762C, .list_new = 0x1C6D0, .list_values = 0x82E68, .list_add = 0x1C768, .text_new = 0x1CCA4,
     .add_stream = 0xBEF0, .listen = 0x543E4, .key_old = 0x18580, .key_new = 0xC248, .aes_begin = 0x2ADD0, .aes_run = 0x2A864, .aes_end = 0x2AA70,
     .chacha_begin = 0x2C264, .chacha_also = 0x2C878, .chacha_run = 0x2C920, .chacha_end = 0x2CAF0, .send_command = 0xE470,
-    .setup = 0x74E2C, .setup_from = 0x1622C, .setup_stack = 0x8C / 4, .setup_back = 8, .setup_caller = 0x8080, .request = 9, .s_setup = 0x48, .s_family = 0x94, .s_key = 0x11C, .s_paired = 0x310 } },
+    .setup = 0x74E2C, .setup_from = 0x1622C, .setup_stack = 0x8C / 4, .setup_back = 8, .setup_caller = 0x8080, .request = 9, .s_setup = 0x48, .s_family = 0x94, .s_key = 0x11C, .s_paired = 0x310,
+    .text_type = 0x1CB54, .text_copy = 0x1CDD4, .k_named = { 0x7EC08, 0x81F1C, 0x7ECC8 } }, NAMES_32, sizeof NAMES_32 / sizeof *NAMES_32, NAMES_SUM_32 },
   { CODE_30, sizeof CODE_30 / sizeof *CODE_30, SUM_30, 1, {
     .client = 0x5A0D4, .copy = 0x3C8E0, .made = 0x3F704, .event = 0x1910, .asked = 0x44D6C, .asks = 0x4ED0, .stack = 0x10 / 4, .from = 5,
     .hid = 0x442B0, .screen = 0x441E8, .own = 0x58308, .own_bytes = 62, .data_new = 0x121C8, .data_at = 0x12240, .data_bytes = 0x12218, .dict_get = 0x12420, .dict_set = 0x14868,
@@ -66,15 +70,21 @@ int into_has_map;
 static u32 lib;
 static int which, refused;
 
-static int known(int i)
+static u32 sum_of(const part *code, u32 parts)         /* 0: it cannot be read */
 {
   u32 sum = 0x811C9DC5u, w[64];
-  for (u32 k = 0; k < LIBRARY[i].parts; k++)
-    for (u32 at = lib + LIBRARY[i].code[k].at, left = LIBRARY[i].code[k].words, n; left; at += n * 4, left -= n) {
+  for (u32 k = 0; k < parts; k++)
+    for (u32 at = lib + code[k].at, left = code[k].words, n; left; at += n * 4, left -= n) {
       n = left < 64 ? left : 64;
       if (!dipo_peek(at, w, n * 4)) { LOGE("[inside] the library cannot be read at %x", at); return 0; }
       for (u32 j = 0; j < n; j++) sum = (sum ^ w[j]) * 0x01000193u;
     }
+  return sum;
+}
+static int known(int i)
+{
+  u32 sum = sum_of(LIBRARY[i].code, LIBRARY[i].parts);
+  if (!sum) return 0;
   if (sum != LIBRARY[i].sum) LOGE("[inside] this DipoClient.dll is another one: %x. Nothing is changed", sum);
   return sum == LIBRARY[i].sum;
 }
@@ -144,7 +154,9 @@ static int install(void)                               /* 1: it is there; 0: not
   for (int i = 0; i < DOES; i++) if (!(p->does[i] = (u32)dll_function(DOES_NAME[i].net ? ws : core, DOES_NAME[i].name))) goto end;
   u32 at = into_room(front);
   if (!at) { LOGE("[inside] no memory in DiPO.exe, error %u", GetLastError()); goto end; }
-  p->magic = INSIDE_MAGIC; p->bytes = front; p->lib = lib; p->at = LIBRARY[which].at; p->input = dipo_at->input;
+  p->magic = INSIDE_MAGIC; p->bytes = front; p->lib = lib; p->at = LIBRARY[which].at;
+  if (LIBRARY[which].names && sum_of(LIBRARY[which].names, LIBRARY[which].name_parts) != LIBRARY[which].name_sum) { LOG("[inside] what a phone says of itself cannot be read with this library"); p->at.text_copy = 0; }
+  p->input = dipo_at->input;
   p->reader = at + (u32)__builtin_offsetof(inside, thunk[HOOK_READER]);
   for (int i = 0; i < HOOKS; i++) {
     p->thunk[i][0] = 0xE59FC000; p->thunk[i][1] = 0xE59FF000; p->thunk[i][2] = at;

@@ -1,8 +1,8 @@
 /* inside.h - what inside.c, which runs in the unit's DiPO.exe, and into.c, map.c and pinch.c, which run in the app, have in common */
 #pragma once
-#include "util.h"
+#include "quirks.h"
 
-enum { INSIDE_MAGIC = 0x50414D3C, INSIDE_ROOM = 512 << 10, INSIDE_RING = 1 << 20, INSIDE_SETTINGS = 512 };      /* the magic is raised with every change of this file or of inside.c */
+enum { INSIDE_MAGIC = 0x50414D3D, INSIDE_ROOM = 512 << 10, INSIDE_RING = 1 << 20, INSIDE_SETTINGS = 512 };      /* the magic is raised with every change of this file or of inside.c */
 enum { HOOK_INFO, HOOK_SESSION, HOOK_SETUP, HOOK_REPORT, HOOK_OVER, HOOK_TELL, HOOK_ANSWER, HOOK_READER, HOOKS };      /* the last one: where our thread begins. An IHU 3.0 starts a thread as ARM code, whatever the address says */
 enum { DO_THREAD, DO_WAIT, DO_CLOSE, DO_ACCEPT, DO_RECV, DO_CLOSESOCKET, DO_IOCTL, DO_SELECT, DO_TICKS, DO_SLEEP, DO_READ, DO_ERROR, DOES };
 enum { END_NONE, END_CLOSED, END_ERROR, END_OURS, END_PIECE, END_PICTURE };      /* how the map's connection ended: the iPhone closed it; the network's error; we did, as the next one was asked for, as a piece was not as it can be, or as a picture could not be opened */
@@ -25,6 +25,7 @@ typedef struct {
   u32 k_displays, k_type, k_uuid, k_fps, k_wide, k_high, k_width, k_height, k_features, k_streams, k_id, k_port, k_force_key, k_params, k_url;
   u32 dict_new, dict_keys, dict_values, dict_number, dict_set_number, number_new, list_new, list_values, list_add, text_new;      /* dict_set_number 0: a number is made with number_new, and put in like anything else */
   u32 add_stream, listen, key_old, key_new, aes_begin, aes_run, aes_end, chacha_begin, chacha_also, chacha_run, chacha_end, send_command;      /* key_new, chacha_: 0: the library has only the older kind of key */
+  u32 text_type, text_copy, k_named[NAMED];            /* what a phone says of itself as it connects, see quirks.h. text_copy(text, to, bytes, kind): 0: it does not fit. 0: these places are not known of this library */
   u32 setup, setup_from, setup_stack, setup_back, setup_caller, request;      /* its function that is called before a SETUP is answered; from where; how many words lie on the stack then, the word behind them that says where its caller goes back to, and what that is; which of the kept words is the request */
   u32 s_setup, s_family, s_key, s_paired;              /* in a session: the pointer to that function; the network's kind; its keys */
   /* async 0: a command may be sent from any thread. Else only from the library's queue for requests, as it shuts its line for events there without looking: requests -> +4 is that queue, async puts
@@ -60,6 +61,7 @@ typedef struct {
   volatile u32 closing;                                /* we are closing it ourselves */
   volatile u32 missed;                                 /* MISSED_...: what was not as expected as this iPhone asked what the car has */
   volatile u32 fingers;                                /* TOLD_... */
+  device_name named;                                   /* what this one has said, whole before `setups` counts it */
   u32 client_session, second, last[2];                 /* second: the number of the second finger, 0: none; last: where it was */
   u8 report[TWO_BYTES];
   u32 session, thread, listener, conn;

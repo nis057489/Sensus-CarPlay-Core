@@ -55,11 +55,11 @@ enum { LET_NOT, LET_ASK, LET_TAKEN };                  /* it failed, and the pho
  * 1: the phone has taken it. After this the screen is noted as the phone's, unless the menu has said something. */
 static int phone_took_it(u32 no_after, int back)                 /* its answer to the permission must not come after our question either; nothing is known that tells when all has come */
 {
-  enum { ANSWER_MS = 500, TAKES_AGAIN_MS = 3000 };
+  enum { ANSWER_MS = 500 };
   u32 owner = dipo.screen + SCREEN_OWNER, from = GetTickCount();
   int had = dipo_word(PHONE_SAYS) == IT_HAS, took = 0;
   int kept_off = dipo_word(owner) == OWNER_CAR && dipo_word(dipo_at->status) == turn_said && dipo_poke_word(owner, OWNER_LENT);
-  u32 most = back && kept_off ? TAKES_AGAIN_MS : ANSWER_MS;
+  u32 most = back && kept_off ? quirk_again_ms() : ANSWER_MS;
   if (no_after) LOG(back ? "[car] the iPhone gives the screen back, %u ms after it was asked, before anything of its own was seen: it may take it again by itself" : "[car] the iPhone says no, %u ms after it was asked: it is asked again", no_after);      /* only now, as each ms counts */
   while (!took && !carplay_ending && dipo_word(dipo_at->status) == turn_said && GetTickCount() - from < most) {
     if (kept_off && dipo_word(owner) != OWNER_LENT) break;  /* the iPhone is gone */
@@ -135,4 +135,6 @@ static int taken(u32 in)
   return TAKE_DONE;
 }
 
-const car car_30 = { .name = "IHU 3.0", .run = carplay_run_30, .way = &plane_way, .maps = 1, .told_late = 1, .told = told_first, .allow = allow, .taken = taken, .left_over = left_over, .wiped = menu_was_first, .again = &rejoin_30 };
+/* Seen in cars, with the adapters of mazzarin and of BlazingUFO (an Ottocast U2-Air Pro): it took the screen again 0.4 to 1.8 s after it had given it back */
+#define QUIRKS_30 { .has = QUIRK_LETS_GO | QUIRK_OWN_PAGE, .again_ms = 3000 }
+const car car_30 = { .name = "IHU 3.0", .run = carplay_run_30, .way = &plane_way, .maps = 1, .quirks = QUIRKS_30, .told_late = 1, .told = told_first, .allow = allow, .taken = taken, .left_over = left_over, .wiped = menu_was_first, .again = &rejoin_30 };

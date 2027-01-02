@@ -3,6 +3,7 @@
  * having a connected iPhone connect once more (rejoin30.c). */
 #pragma once
 #include "dipo.h"
+#include "quirks.h"
 
 /* having a connected iPhone connect once more, without the cable. `again` in `car`: where that is 0, a round costs nothing */
 enum { DUE_NOT, DUE_NOW, DUE_LOST };
@@ -26,6 +27,7 @@ struct car {
   int maps;                                            /* 1: each known build of it can have the map for the driver display in it; 0: one of which car_places.ui is known */
   int told_late;                                       /* 1: what iPhones are told may be anything until the first one has connected */
   int unasked;                                         /* 1: for DiPO.exe it is news if a phone takes the screen without being asked, and it has the car's own page come up. So adapter.c and turn_hold() are on the watch for that. A 3.0 has phone_took_it() */
+  quirk_ways quirks;                                   /* what adapters were seen to do on this kind of unit */
   int player_stays;                                    /* 1: the unit's own player lives on while this app shows the picture, and can go on with the stream: see turn_pass_on() */
   u32 (*told)(u32 client);                             /* where it has what the next iPhone is told; 0: nowhere yet */
   int (*told_forget)(int all);                         /* told() may have remembered it: it looks for it anew the next time. all: DiPO.exe has ended. Gives 1 if there was something to forget. 0: it never remembers */

@@ -114,7 +114,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [graph30, a9 h264 trace pictures]
+        tests: [graph30, a9 h264 trace pictures quirks]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

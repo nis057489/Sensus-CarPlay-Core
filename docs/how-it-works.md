@@ -25,6 +25,7 @@ In the core each job has one file, and only that file knows its details:
 | [core/menu.c](../core/menu.c) | the menu's call |
 | [core/turn.c](../core/turn.c) | whose the screen is: the only place that changes it. Each change is in the log with its reason |
 | [core/adapter.c](../core/adapter.c) | an adapter for CarPlay without a cable in the iPhone's place, which takes the screen without being asked (an IHU 3.2) |
+| [core/quirks.c](../core/quirks.c) | what is connected in the iPhone's place, and which quirks it has: [adapters.md](adapters.md) |
 | [core/ring.c](../core/ring.c) | the stream |
 | [core/touch.c](../core/touch.c) | touches |
 | [core/car32.c](../core/car32.c), [core/car30.c](../core/car30.c) | what is different on an IHU 3.2 and on a 3.0, behind one form: [core/car.h](../core/car.h) |
@@ -100,7 +101,7 @@ car is noted as the owner, and the menu switches to the car's own CarPlay page. 
 note back, until the picture comes or a time is over. [core/adapter.c](../core/adapter.c) knows when: while one connects and the app's page wants its picture (`CONNECTS`), and while one does not have the screen that
 may take it again (`RETURNS`, or `LET_GO` if it has given it away itself). Its picture is then shown without asking for it: `DiPO.exe` gets the menu's word, so that touches work, but not the order to ask.
 
-Nothing tells an adapter from an iPhone but what it does. One that takes the screen by itself is an adapter, one that has waited until it was asked is an iPhone, and one that was there before the app is not known. That is
+What a device says of itself is no proof, so [core/quirks.c](../core/quirks.c) goes by what it does ([adapters.md](adapters.md)). One that takes the screen by itself is an adapter, one that has waited until it was asked is an iPhone, and one that was there before the app is not known. That is
 expected to come again within 1.2 seconds, an adapter within 5, and an iPhone not at all. If the menu opens the car's own CarPlay page while the note stands, `DiPO.exe` does not ask the phone, as that seems to have the
 screen. `turn_not_ahead()` sees that, and says the menu's word once more. When the app itself ends, nobody is there to note anything, so an adapter keeps the screen: `turn_leave()`. Not with the
 larger picture: the car's player fails with that ([why](#3-the-ring)), so the screen is given back, and the car's own page may come up.
@@ -108,7 +109,7 @@ larger picture: the car's player fails with that ([why](#3-the-ring)), so the sc
 None of this is done before an adapter has been in the car. The first one is known by the screen going from the car to the phone though neither this app nor the menu has asked for it, and `data\adapter` keeps that. So the car's
 own page comes up once, and with a cable only nothing is ever noted ahead.
 
-An IHU 3.0 has its own way with an adapter: `phone_took_it()` in [core/car30.c](../core/car30.c). What an adapter shows of its own comes in whole pictures only. As long as nothing else has come, giving the screen back
+An IHU 3.0 has its own way with an adapter, `QUIRK_LETS_GO` and `QUIRK_OWN_PAGE` in [core/quirks.h](../core/quirks.h): `phone_took_it()` in [core/car30.c](../core/car30.c). What an adapter shows of its own comes in whole pictures only. As long as nothing else has come, giving the screen back
 is not the end, even if that page has been seen: `only_a_page()` in [core/carplay.c](../core/carplay.c).
 
 When the menu says something else (camera, call, message), the screen is the car's. The core waits, and asks again afterwards.

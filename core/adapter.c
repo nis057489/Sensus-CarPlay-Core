@@ -1,18 +1,13 @@
 /* adapter.c - see adapter.h */
 #include "adapter.h"
-#include "marks.h"
 #include "menu.h"
 #include "ring.h"
 #include "turn.h"
 
-static int met;                                        /* an adapter has been in this car: data\adapter. Before that nothing is noted for one, so a car with a cable only is dealt with as ever */
-
-/* What is connected. Only what it does tells: one that takes the screen by itself is an adapter, one that waits to be asked is an iPhone. UNKNOWN: it has done neither yet, or was there before this app */
-enum { UNKNOWN, IPHONE, ADAPTER };
+/* What is connected, beside what quirks.c knows of it */
 static struct {
-  int is;
   int sent;                                            /* it has sent pictures since it connected */
-  int cars;                                            /* not met: the car has had the screen since it connected, and nobody has asked for it since */
+  int cars;                                            /* no adapter was met: the car has had the screen since it connected, and nobody has asked for it since */
 } phone;
 
 /* What may come next. In all but NOTHING the screen is noted as the phone's: turn_ahead()
@@ -44,13 +39,7 @@ static void ahead(int state, u32 now, const char *why)
   turn_ahead();
 }
 
-static void is_adapter(const char *how)
-{
-  if (phone.is != ADAPTER) LOG("[car] this is no iPhone but an adapter: %s", how);
-  phone.is = ADAPTER;
-  if (!met) keep_mark(L"adapter", met = 1);
-}
-void adapter_remembered(void) { met = has_mark(L"adapter"); }
+static void is_adapter(const char *how) { quirks_shown(DEVICE_ADAPTER, how); }
 /* The first one in this car: the screen goes from the car to the phone, though neither this app nor the menu has asked for that. The car's own page comes up this once */
 static void meets(void)
 {
@@ -62,21 +51,21 @@ static void meets(void)
 /* ---- what carplay.c asks and tells ---- */
 int adapter_has_it(void) { return next.state && !next.ran && dipo.session == STARTED && dipo.stream; }
 int adapter_comes(void) { return next.state == LET_GO; }
-void adapter_waited(void) { if (phone.is == UNKNOWN && !phone.sent) phone.is = IPHONE; }
+void adapter_waited(void) { if (quirks_device == DEVICE_UNKNOWN && !phone.sent) quirks_shown(DEVICE_IPHONE, 0); }
 void adapter_asked(int had) { if (had) is_adapter("it has taken the screen by itself, and is not asked"); next_to(NOTHING, 0); }
-void adapter_gone(int ends) { next_to(NOTHING, 0); turn_not_ahead(ends); if (!ends) phone.is = UNKNOWN; }
+void adapter_gone(int ends) { next_to(NOTHING, 0); turn_not_ahead(ends); if (!ends) quirks_gone(); }
 
-static int may_return(void) { return met && phone.is != IPHONE && dipo.session == STARTED && calm(); }
+static int may_return(void) { return dipo_at->kind->unasked && quirk(QUIRK_UNASKED) && dipo.session == STARTED && calm(); }
 void adapter_returns(u32 now) { if (may_return()) ahead(RETURNS, now, "the car has taken the screen"); }
 int adapter_lets_go(u32 now, int seen)
 {
-  if (!may_return() || (phone.is == UNKNOWN && !seen)) return 0;
+  if (!may_return() || !quirk(QUIRK_LETS_GO) || (quirks_device == DEVICE_UNKNOWN && !seen)) return 0;
   ahead(LET_GO, now, "it has let go of the screen");
   return 1;
 }
 int adapter_stays(void)
 {
-  if (phone.is != ADAPTER || dipo.session != 4 || !dipo.stream || !turn_leave()) return 0;
+  if (quirks_device != DEVICE_ADAPTER || dipo.session != 4 || !dipo.stream || !turn_leave()) return 0;
   LOG("[car] the adapter keeps the screen: given back, it would take that again by itself, and call up the car's own CarPlay page");
   return 1;
 }
@@ -94,7 +83,7 @@ static int begins(u32 now, int here)
     return 1;
   }
   int connects = dipo.session == COMING || (turn_connected && (int)(now - turn_connected) < FRESH_MS);
-  if (phone.is != UNKNOWN || !here || !connects || dipo.stream || dipo.owner != OWNER_CAR || !ring_open()) return 0;      /* the ring: a stream begins with its only whole picture */
+  if (quirks_device != DEVICE_UNKNOWN || !quirk(QUIRK_UNASKED) || !here || !connects || dipo.stream || dipo.owner != OWNER_CAR || !ring_open()) return 0;      /* the ring: a stream begins with its only whole picture */
   ahead(CONNECTS, now, "one connects while this app is on the screen");
   return 1;
 }
@@ -110,20 +99,20 @@ static void nobody_asks(u32 now, int here)
 /* A new stream has begun within 1.2 seconds in cars, each time. An adapter is given more, one that may be an iPhone is not */
 static u32 waited_for(void)
 {
-  enum { CONNECTS_MS = 5000, ADAPTER_MS = 5000, PERHAPS_MS = 1200 };
-  return next.state == CONNECTS ? CONNECTS_MS : phone.is == ADAPTER ? ADAPTER_MS : PERHAPS_MS;
+  enum { CONNECTS_MS = 5000, PERHAPS_MS = 1200 };
+  return next.state == CONNECTS ? CONNECTS_MS : quirks_device == DEVICE_ADAPTER ? quirk_again_ms() : PERHAPS_MS;
 }
 void adapter_beat(u32 now, int fresh, int here)
 {
   if (!dipo_at->kind->unasked) return;
-  if (dipo.session < 3) { phone.is = UNKNOWN; phone.sent = 0; }
+  if (dipo.session < 3) { quirks_gone(); phone.sent = 0; }
   if (dipo.stream) phone.sent = 1; else next.ran = 0;
   if (turn_phase >= OURS) {                            /* what is noted there is for turn.c */
     if (next.state) next_to(NOTHING, now);
     phone.cars = 0;
     return;
   }
-  if (!met) { meets(); return; }
+  if (!quirks_met()) { meets(); return; }
   if (!next.state && !begins(now, here)) return;
   if (dipo.session < 3 || !calm()) { not_ahead(); return; }
   if (adapter_has_it()) { nobody_asks(now, here); return; }

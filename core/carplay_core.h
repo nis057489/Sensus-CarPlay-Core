@@ -54,6 +54,10 @@ extern volatile int carplay_x, carplay_y, carplay_w, carplay_h;      /* the pict
  * tile and no screen_hole. */
 extern volatile int carplay_plane;
 
+/* What was connected last, for somebody who reports an adapter: show it beside carplay_sum. "adapter" or "iPhone", by what it did, and what it said of itself; "" while neither is known. It stays when that is
+ * unplugged. It leads to another text whenever that has changed. See docs/adapters.md */
+extern const char *volatile carplay_device;
+
 /* ---- CarPlay ---- */
 void carplay_start(void);
 void carplay_under(void);                              /* once: your page is made for a picture that lies under it, see carplay_plane. Without it an IHU 3.0 is LINK_OTHER, and nothing is changed there */

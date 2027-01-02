@@ -29,6 +29,7 @@ STORIES += ["burst"]
 STORIES += ["mapcamera", "mapcamera_new", "mapcamera_30"]
 STORIES += ["unasked", "unaskedfirst", "unaskedquick", "unaskedtile", "unaskedopen", "unaskedlate", "unaskedbusy", "unaskedleft", "unaskedagain", "unaskedthere", "unaskedaway", "unaskedown", "unaskedshut", "unaskedshutold", "unaskedshutown", "unaskedloan", "unaskedmore", "unaskedend", "unaskedendlarge", "waitsasked", "waitsleft", "adapterfirst", "cableonly"]
 STORIES += ["freed", "freed_30", "fewslots"]
+STORIES += ["mapnamed", "mapnamed_30", "mapunnamed"]
 STORIES += [s + "_30" for s in ("older", "map", "maplook", "maplooklive", "mapthreads", "mapother", "mapdown", "maptries", "mapflaps", "mapback", "mapwrong", "mapdeaf", "mapended", "mapbroken", "mapslow", "maptaken", "mapover", "mapforced", "mapnospare", "mapneeds", "mapneedsdrawn", "mapdriver", "plane", "small", "menu", "jam", "playerless", "lateend", "silent", "nothing", "gone", "stale", "other", "wrongplaces", "closed", "refused", "back", "busy", "leave", "own", "faster", "clock", "swipes", "broken", "early", "again",
                                 "rival", "connecting", "swapped", "secondchance", "nextphone", "away", "strange", "handed", "nolist", "toolate", "slow", "race", "race2", "covered", "coveredlong", "camerareplug", "camerareplugsoon", "camerareplugafter", "camerareplughome", "camerareplugend", "camerareplugcall", "camerareplugmoment", "camerastream", "camerarace", "cameratwice", "camerafirst", "reverse", "reverse_call", "reverse_short", "reverse_end", "reverse_late", "reverse_twice", "reverse_left", "reverse_cross", "reverse_pending", "owner2", "reverse_gap", "reverse_jam", "reverse_popup", "camerahomesees", "camerahome", "camerahomeback", "camerahomecall", "camerahomeend", "camerahomeother", "camerahomeunplug", "saysno", "notjoined", "nokey", "opening", "twice", "notmade", "queuelock",
                                 "rejoin", "rejoinpause", "rejoinsilent", "rejoinmutekept", "rejoinagain", "rejoinagain2", "rejoinagain3", "rejoinagain4", "rejoinagain5", "rejoinagain6", "rejoinagain7", "rejoincall", "rejoinlost", "rejoinself", "rejoinpulled", "rejoinend", "rejoinyank", "rejoinlate", "rejoinjam", "rejointired", "rejoinmark", "rejoinmend", "rejoinmend2", "stillfull", "notfull", "beginjam", "beginlost", "crossed", "rejoincamera", "rejoinpending", "rejoincovered", "rejoinring", "rejoinonce", "rejoinoff", "rejoinother", "otherphone", "rejoinendjam",
@@ -571,7 +572,7 @@ def on_call(_uc, at, _size, _):
     elif n == "??0QVariant@@QAA@ABVQString@@@Z": w32(arg(0), u32(arg(1))); r = arg(0)
     # the unit's network framework
     elif n.startswith("?GetInstance@QVICIF"): r = 0x7000F100
-    elif n.startswith("?setProperty"): props[cstr(arg(1))] = i32(arg(2)); r = int(b"property int " + cstr(arg(1)).encode() + b":" in QML)
+    elif n.startswith("?setProperty"): props[cstr(arg(1))] = wstr(u32(arg(2))) if cstr(arg(1)) == "device" else i32(arg(2)); r = int(b"property int " + cstr(arg(1)).encode() + b":" in QML)
     elif n.startswith("?rootObject"): r = 0x7000F000
     elif n.startswith("?connect@"): links[cstr(arg(2))[1:]] = (arg(3), cstr(arg(4))[1:], arg(5)); w32(arg(0), 1); r = arg(0)
     elif n.startswith("?startTimer"): timers[len(timers) + 1] = [arg(1), now + arg(1), arg(0)]; r = len(timers)
@@ -999,7 +1000,7 @@ class Dim:
         places_, total = [(int(a, 16), int(n)) for a, n in re.findall(r"\{ (0x\w+), (\d+) \}", code)], 0x811C9DC5
         d.names = {v: {"made": "SESSION"}.get(k, k.upper()) for k, v in d.at.items() if v >= 0x1000 and k[:2] != "k_" and k not in ("client", "asked", "asks", "answers", "hid", "screen", "own", "dict_keys", "dict_values", "list_values", "setup_from", "setup_caller", "requests")}
         called = {"fps": "maxFPS", "wide": "widthPhysical", "high": "heightPhysical", "width": "widthPixels", "height": "heightPixels", "id": "streamConnectionID", "port": "dataPort", "force_key": "forceKeyFrame"}
-        d.WORD = {**{v: called.get(k[2:], k[2:]) for k, v in d.at.items() if k[:2] == "k_"}, d.at["hid"]: "hidDevices", d.at["screen"]: "hidDescriptor"}
+        d.WORD = {**{v: called.get(k[2:], k[2:]) for k, v in d.at.items() if k[:2] == "k_"}, **({} if OLD else {0x7EC08: "model", 0x81F1C: "osBuildVersion", 0x7ECC8: "sourceVersion"}), d.at["hid"]: "hidDevices", d.at["screen"]: "hidDescriptor"}
         uc.mem_write(d.LIB + d.at["own"], d.OWN[:d.at["own_bytes"]])
         for a in d.names: w32(d.LIB + a, 0xE12FFF1E)                         # bx lr: the library is ARM code, not Thumb
         w32(d.LIB + d.at["setup_from"], 0xE51FF004, BACK | 1)                           # ldr pc, [pc, #-4]
@@ -1007,6 +1008,10 @@ class Dim:
         for a in words[:-1]: total = (total ^ u32(d.LIB + a)) * 0x01000193 & 0xFFFFFFFF
         want = int(re.search(r"SUM_%s (0x\w+)u" % unit, source).group(1), 16)
         w32(d.LIB + words[-1], total ^ (want * pow(0x01000193, -1, 1 << 32) & 0xFFFFFFFF) if STORY not in ("mapother", "pinchother") else 5)
+        if not OLD and STORY != "mapunnamed":                                    # what a phone says of itself: a sum of its own
+            named, total = [int(a, 16) + 4 * k for a, n in re.findall(r"\{ (0x\w+), (\d+) \}", re.search(r"NAMES_32\[\] = (.*)", source).group(1)) for k in range(int(n))], 0x811C9DC5
+            for a in named[:-1]: total = (total ^ u32(d.LIB + a)) * 0x01000193 & 0xFFFFFFFF
+            w32(d.LIB + named[-1], total ^ (int(re.search(r"NAMES_SUM_32 (0x\w+)u", source).group(1), 16) * pow(0x01000193, -1, 1 << 32) & 0xFFFFFFFF))
         uc.mem_map(Car.CLIENT, 0x8000)                                       # DiPO.exe's own memory, for the code that runs there: see enter()
         OLD or struct.pack_into("<I", Car.mem, 0xBF124, d.LIB + 0x730E8)
         uc.hook_add(UC_HOOK_CODE, d.library, begin=d.LIB, end=d.LIB + 0x7FFFF)
@@ -1092,7 +1097,10 @@ class Dim:
             if OLD: assert d.in_queue and d.is_there and a[0] == d.SESSION and a[2] >= d.ROOM, "sent from another thread, or after the session's end"
             d.commands.append(dict(th[a[1]][0])); d.asked(d.commands[-1])
         elif n in ("COPY", "SETUP", "SESSION", "OVER"): d.went_on.append((n, a[:3]))
-        elif n in ("LIST_TYPE", "DICT_TYPE", "AES_BEGIN", "AES_END"): pass
+        elif n == "TEXT_COPY":
+            b = th[a[0]][0].encode() + b"\0"; assert a[3] == 0x08000100; r = int(len(b) <= a[2])
+            if r: uc.mem_write(a[1], b)
+        elif n in ("LIST_TYPE", "DICT_TYPE", "TEXT_TYPE", "AES_BEGIN", "AES_END"): pass
         else: raise AssertionError(n)
         uc.reg_write(R[0], r & 0xFFFFFFFF)
     lag, is_there = 0, False                             # how long something waits in the queue; the session is there
@@ -1101,6 +1109,7 @@ class Dim:
     def over():
         """the library ends the session"""
         d = Dim; d.went_on.clear(); d.enter(u32(d.SESSION + d.at["s_over"]), (d.SESSION, 3)); assert d.went_on[0][0] == "OVER"; d.is_there = False
+    says = {"sourceVersion": "1"}                          # what the phone says of itself as it connects
     reports, listens = [], False                              # what goes to the iPhone; the library has begun with its touch screen
     went_on, strayed, answers = [], [], "map"            # what an iPhone does when it is asked for a whole picture: "map", "middle", "nothing"
     def asked(c):
@@ -1181,7 +1190,7 @@ class Dim:
         d = Dim; paired = paired and not OLD                                 # a 3.0's library knows the older kind of key only
         if OLD: d.session(0); d.told = d.info()
         else: d.told = d.info(); d.session(paired)
-        d.features = d.setup({"sourceVersion": "1"}); d.sealed = paired
+        d.features = d.setup(d.says); d.sealed = paired
         d.answer = d.setup({"streams": [{"type": 110}, {"type": 111, "streamConnectionID": 0x1122334455667788}]})
         d.sent, d.taken, d.given = [], 0, 0
         screens = [x for x in d.told["displays"] if x.get("uuid") != "the middle screen"]
@@ -2618,6 +2627,23 @@ def maplooklive():
     def size(): s = Dim.told["displays"][-1]; v = s["viewAreas"][0]["safeArea"]; return s["widthPhysical"], s["heightPhysical"], s["widthPixels"], s["heightPixels"], v["originXPixels"], v["originYPixels"], v["widthPixels"], v["heightPixels"]
     was = size(); Dim.alive = False; Car.unplug(); advance(1000); Dim.server(); advance(200); Dim.connect(pictures=5); Car.connect()
     check("the next connection: a larger display with as many dots", was == (115, 69, 640, 384, 96, 16, 448, 352) and size() == (172, 103, 640, 384, 96, 4, 448, 364), (was, size()))
+
+
+def mapnamed():
+    """what an adapter says of itself is in the log, for quirks.c. Its name and its address are somebody's own, and are not"""
+    Dim.says = {"model": "Test1,1", "osBuildVersion": 'a "b"\n', "sourceVersion": "9" * 60, "name": "Somebody's iPhone", "macAddress": "12:34:56:78:9A:BC"}
+    map_on(60); advance(1200); live(); check("the map comes as ever", until(lambda: props["dim"] == 5, 3000), props)
+    said = re.findall(r"\[device\] model.*", the_log())
+    if OLD: check("a 3.0's library is not known well enough to ask: nothing is said, and nothing else is different", not said, said)
+    else: check("said once: what cannot be read is left out, and so is what is too long", len(said) == 1 and 'model "Test1,1", build "a ?b??", version "": not one with quirks of its own' in said[0], said)
+    check("the page has it too, and it stays when that is unplugged", (Car.unplug(), advance(2000)) and ('model "Test1,1"' in props.get("device", "")) == (not OLD), props)
+    check("nothing of the owner's is in the log", "Somebody" not in the_log() and "12:34" not in the_log())
+
+
+def mapunnamed():
+    """a 3.2's library that differs only in the places for that: nothing is asked, and the map is there all the same"""
+    Dim.says = {"model": "Test1,1"}; map_on(60); advance(1200); live(); check("the map comes as ever", until(lambda: props["dim"] == 5, 3000), props)
+    check("no name", "[device]" not in the_log() and "what a phone says of itself cannot be read" in the_log(), the_log()[-600:])
 
 
 def mapthreads():

@@ -68,6 +68,12 @@ body:
     attributes:
       label: Wireless adapter and its firmware
       placeholder: Carlinkit Mini Ultra 3, 26060818.7115.2
+  - type: input
+    id: device
+    attributes:
+      label: What the adapter says of itself
+      description: The line with `[device]` in the log, if there is one. Only an IHU 3.2 writes it, with the map on the driver display turned on. [More](https://github.com/nis057489/Sensus-CarPlay-Core/blob/main/docs/adapters.md)
+      placeholder: '[device] model "...", build "...", version "..."'
   - type: textarea
     id: logs
     attributes:

@@ -49,6 +49,8 @@ below for each pattern that you need.
 
 - **No file but `car32.c` and `car30.c` asks which unit it is on.** What differs in what has to be done is a function or a field in `struct car` (`car.h`). A
   number or a place goes into `BUILDS` (`dipo.c`). How pictures are decoded and shown goes into `picture_way` (`internal.h`).
+- **No file but `quirks.c` decides what is connected.** What an adapter does and an iPhone does not is a `QUIRK_...`, and the code for it asks `quirk()`. It goes by what the device does. A row by its name is only for one that
+  needs something else than all others, with texts copied from a log. Read [docs/adapters.md](docs/adapters.md) first.
 - **Ask for what you mean.** `way->under` and `carplay_plane` say that the picture is drawn under the page, and nothing else. Never use a field because it
   happens to be different on the right unit. If none says what you need, add one that does, with a comment.
 - **One job for each file, one place for each fact.** Search for a function that does it already before you write one. Never keep a second copy of
@@ -63,6 +65,7 @@ below for each pattern that you need.
 | Something that goes on over time | A state machine: one `enum` of named states, one `static struct` with the state and `since`, one function that changes it. Above it, all states and what leads from one to the next | `loan_to()` in `turn.c` |
 | Which step comes next in a round | A `STEP` function that gives `ON` or `AGAIN`. No deep nesting, no flag that a later line looks at | `carplay.c` |
 | A difference between units | A table of functions and fields; 0 where there is nothing to do | `car_32`, `car_30` |
+| Something that only some adapters do | A `QUIRK_...`, asked for with `quirk()` where it matters | `QUIRK_OWN_PAGE`, `only_a_page()` in `carplay.c` |
 | Numbers for each build | A row in a table, found by checksum | `BUILDS` in `dipo.c` |
 | Code of its own for each unit in the busiest loops | One source, built twice with a constant `way` from `both.h` | `ring_read_32()`, `ring_read_30()` in `ring.c` |
 | Work that is seldom needed | One word that says whether there is any, looked at before the call | `pinch_wakes` |

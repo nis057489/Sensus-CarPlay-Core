@@ -381,11 +381,28 @@ static void show(u32 now)
   shown_at = now | 1;
   display_show(1);
 }
+/* What the one that has just connected says of itself, for quirks.c. It comes from outside: only what can be read is passed on */
+static void who_is_it(void)
+{
+  static device_name last;
+  device_name n;
+  if (is.sessions != was.sessions) { quirks_named(0); last[0][0] = last[1][0] = last[2][0] = 0; }
+  if (is.setups == was.setups || !dipo_peek(AT(named), n, sizeof n)) return;
+  for (int i = 0; i < NAMED; i++) {
+    n[i][NAMED_BYTES - 1] = 0;
+    int end = 0;
+    for (int k = 0; k < NAMED_BYTES; k++) { end |= !n[i][k]; if (end) n[i][k] = 0; else if (n[i][k] < ' ' || n[i][k] > '~' || n[i][k] == '"') n[i][k] = '?'; }
+  }
+  if ((!n[0][0] && !n[1][0] && !n[2][0]) || !memcmp(n, last, sizeof n)) return;
+  memcpy(last, n, sizeof last);
+  quirks_named(n);
+}
 static void look(u32 now)                              /* FOLLOWED, ten times a second */
 {
   if (!counters()) return;
   if (memcmp(&is, &was, sizeof is))
     LOG("[map] told %u times, connected %u, asked for streams %u, for the map %u; the stream has come %u, ended %u; port %u, kind of key %u, bad %u, error %x", is.infos, is.sessions, is.setups, is.asked, is.came, is.ended, is.port, is.sealed, is.bad, is.error);
+  if (is.sessions != was.sessions || is.setups != was.setups) who_is_it();
   if (is.infos != was.infos) { told = (u32)dim_rate; since = now; phone_asks(now); }
   if (phone.tries > MOST_TRIES) { was = is; tell(0); give_up(DIM_GIVEN_UP); return; }
   if (is.came != was.came) { decoder_end(); begin(now); aside.state = ASIDE_NOT; aside.strikes = 0; }
@@ -426,7 +443,7 @@ void map_beat(u32 now, int session)                    /* session: COMING, START
   ask_for_key(now, session);
 }
 
-void map_gone(void) { stream_ends(); part = IDLE; there = 0; if (on) dim_state = DIM_WAITS; }      /* DiPO.exe has ended, and with it all that was in it */
+void map_gone(void) { quirks_named(0); stream_ends(); part = IDLE; there = 0; if (on) dim_state = DIM_WAITS; }      /* DiPO.exe has ended, and with it all that was in it */
 void dim_map(int rate)
 {
   if (rate) dim_rate = rate > 30 ? 60 : 30;

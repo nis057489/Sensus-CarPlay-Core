@@ -14,6 +14,7 @@ python build.py --fake30
 | `python tests/test_h264.py` | whether a picture is understood the same by its lengths and by its start codes, on the PC |
 | `python tests/test_trace.py` | [core/trace.c](../core/trace.c), the `[path]` lines in the log of an IHU 3.0, and whether [tests/path.py](../tests/path.py) can read them |
 | `python tests/test_pictures.py` | [core/pictures.c](../core/pictures.c), who holds which decoded picture, on the PC |
+| `python tests/test_quirks.py` | [core/quirks.c](../core/quirks.c), which quirks hold for what is connected, on the PC |
 | `python tests/test_a9.py` | whether the build notices an instruction that the processor of an IHU 3.0 lacks |
 | `python tests/test_speed.py` | how much the program does for each picture |
 

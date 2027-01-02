@@ -264,8 +264,14 @@ private:
     if (under != carplay_plane) { under = carplay_plane; set("under", under); }
     if (beats++ % SLOW_BEATS) return;
     if (carplay_link == LINK_OTHER) {
-      set("sum", (int)carplay_sum);
       set("like", (int)carplay_other.like); set("moved", carplay_other.moved); set("ui", (int)carplay_other.ui); set("code", (int)carplay_other.code);
+    }
+    if (sum != carplay_sum) { sum = carplay_sum; set("sum", (int)sum); }
+    if (device != carplay_device) {
+      device = carplay_device;
+      wchar_t w[256]; int n = 0;
+      for (; device[n] && n < 255; n++) w[n] = (wchar_t)device[n];
+      if (root()) root()->setProperty("device", QVariant(QString::fromWCharArray((const ushort_t *)w, n)));
     }
     set("car", carplay_link); set("size", carplay_size); set("live", carplay_live);
     set("dim", dim_state); set("dimRate", dim_rate); set("dimChip", dim_chip); set("route", carplay_route); set("lent", carplay_lent);
@@ -306,6 +312,7 @@ private:
   int shown;                                           /* the size of the picture that is on the screen, 0: none */
   int under = 0;                                       /* carplay_plane, as the page has it */
   int looks[MAP_LOOKS] = { 0 };                        /* dim_looks, as the page has it: nothing chosen, until it is told otherwise */
+  unsigned sum = 0; const char *device = "";           /* carplay_sum and carplay_device, as the page has them */
   int pinch = 99;                                      /* pinch_state, as the page has it. 99: it has not been told yet */
   SystemUI_LayoutInfo last;
 };

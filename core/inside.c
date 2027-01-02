@@ -427,6 +427,17 @@ HERE static u32 open_stream(inside *p, u32 session, u32 stream)      /* gives 0,
   return 0;
 }
 
+/* Its model and versions, which are in the first SETUP of a session. Nothing else of it is read: see quirks.h */
+HERE static void names(inside *p, u32 request)
+{
+  for (u32 i = 0; i < NAMED; i++) {
+    int e = 0;
+    u32 t = FN(f4, LIB(p->at.dict_typed))(request, LIB(p->at.k_named[i]), FN(u32 (*)(void), LIB(p->at.text_type))(), (u32)&e);
+    if (e || !t || !(FN(f4, LIB(p->at.text_copy))(t, (u32)p->named[i], NAMED_BYTES, UTF8) & 0xFF)) p->named[i][0] = 0;
+  }
+  SYNC();
+}
+
 /* The function called before a SETUP is answered: the request is in the caller's r9, on an IHU 3.0 on its stack. The answer is where its own caller wants
  * it: a pointer to that place was its third argument, sp + 0x10 there. */
 HERE u32 inside_on_setup(inside *p, u32 *r)
@@ -434,6 +445,7 @@ HERE u32 inside_on_setup(inside *p, u32 *r)
   u32 go_on = LIB(p->at.setup), *kept = r + 13 + p->at.setup_stack, *above = kept + 9;
   if (r[12] != LIB(p->at.setup_from) || kept[p->at.setup_back] != LIB(p->at.setup_caller)) { p->error = 9; return go_on; }
   u32 request = r[p->at.request], answer = above[0x10 / 4], streams = a_list(p, request, p->at.k_streams);
+  if (request && !streams && p->at.text_copy) names(p, request);
   p->setups++;
   if (!p->on || !answer) return go_on;
   if (!streams) {

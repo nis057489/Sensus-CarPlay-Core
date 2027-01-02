@@ -300,7 +300,7 @@ static __attribute__((noinline)) int ask(void)
 /* An adapter for CarPlay without a cable may show a page of its own first, in whole pictures only. Then it gives the screen back, and soon takes it by itself. An iPhone sends one whole picture, and after
  * that what changes. Seen in a car (IHU 3.0, an Ottocast U2-Air Pro, 0.6.16): the page was on the screen 0.17 s before it gave that back. It was taken for the iPhone's picture and the end of it, so nobody
  * noted the screen as lent, and as the adapter took it 0.755 s later, the menu switched to the car's own CarPlay page, which ended this app. 1: nothing else has come yet */
-static int only_a_page(void) { return ring_count.pictures == ring_count.keys; }
+static int only_a_page(void) { return ring_count.pictures == ring_count.keys && quirk(QUIRK_OWN_PAGE); }
 
 /* No picture of the iPhone's own since the phone was asked, on a unit where it can answer no */
 STEP int answered(const picture_way *way, const rejoin_way *again, u32 now)
@@ -312,7 +312,7 @@ STEP int answered(const picture_way *way, const rejoin_way *again, u32 now)
     shot.no_after = (now - shot.since) | 1; shot.state = REFUSED;
     return AGAIN;
   }
-  if (is == ANSWER_BACK && shot.returned < RETURNS) {  /* a few times only: an iPhone that never sends more is given up by the tries */
+  if (is == ANSWER_BACK && shot.returned < RETURNS && quirk(QUIRK_LETS_GO)) {  /* a few times only: an iPhone that never sends more is given up by the tries */
     turn_to(WAITING, "the iPhone has given it back"); shot.returned++; shot.changed = now;
     shot.no_after = (now - shot.asked_at) | 1; shot.state = RETURNED;
     picture_off(way); carplay_live = LIVE_ASKED;       /* its page may have been seen */
@@ -517,7 +517,7 @@ void carplay_start(void)
   lock_init(&placing); pieces_init();
   looks_remembered(); marks_map(); pinch_remembered();
   if (marks_size_may()) size_wish = 1;
-  page_remembered(); adapter_remembered();
+  page_remembered(); quirks_remembered();
   thread_start("carplay", worker, 0, 128 * 1024, READS);
   touch_start();
 }

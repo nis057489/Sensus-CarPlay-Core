@@ -5,11 +5,10 @@
  *   - at first it shows a picture of its own. When its iPhone has come it lets go of the screen, and takes it again after 0.3 to 1.2 seconds
  *   - this app was closed, and the car had the screen: it took it again after 0.5 seconds (twice)
  * The first time it does so in a car the car's own page still comes up. From then on data\adapter is there, and what follows is done. Without it nothing is: an iPhone by cable needs none of this.
- * It is no news if the screen is noted as the phone's before that: turn_ahead(). So it is, for a while, whenever one of these may come. Only what it does tells that it is an adapter. */
+ * It is no news if the screen is noted as the phone's before that: turn_ahead(). So it is, for a while, whenever one of these may come. Whether what is connected may do so is in quirks.c: QUIRK_UNASKED and QUIRK_LETS_GO. */
 #pragma once
 #include "car.h"
 
-void adapter_remembered(void);                         /* the app starts: whether one has been in this car */
 extern int adapter_wakes;                              /* 1: one is about to connect, so DiPO.exe is looked at more often; 2: adapter_beat() is wanted in each round */
 void adapter_beat(u32 now, int fresh, int here);       /* after each look: fresh. here: the page wants CarPlay, and is on the screen */
 int adapter_has_it(void);                              /* 1: it has taken the screen by itself, and its picture comes: the phone is not asked */
