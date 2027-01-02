@@ -3,6 +3,7 @@
  * All places and names were read out of the programs of an IHU 3.2, and of a 3.0. Before anything is written, the code of the running DiPO.exe is compared with
  * those by a checksum; with one that is not in BUILDS, nothing is done. */
 #include "car.h"
+#include "early.h"
 #include "other.h"
 
 static const car_places BUILDS[] = {
@@ -132,6 +133,7 @@ static int known(int may_under)
   const picture_way *way = b->kind->way;
   LOG("[car] an %s", b->kind->name);
   if (way->under && !may_under) { LOGE("[car] its picture lies under the window, and this app's page is not made for that. Nothing is changed"); return LINK_OTHER; }
+  if (way->under && may_under == UNDER_EARLY && !early_may()) return LINK_OTHER;
   dipo_at = b; dipo_map = b->ui || b->kind->maps; carplay_plane = way->under; tracing = way->traced;
   return LINK_READY;
 }

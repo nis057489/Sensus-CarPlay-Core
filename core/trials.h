@@ -15,6 +15,7 @@ typedef struct {
   const wchar_t *now, *twice, *good, *bad;
   const char *what;                                    /* for the log, behind "the last start ended while" */
   int excused;                                         /* 1: once it has gone well, a bad end says nothing against it */
+  int at_once;                                         /* 1: the unit may go down right behind the mark, so the disk is not left to write it when it likes */
   volatile int state;
   volatile int wanted, marked;                         /* the mark is to be there; it is. The second one is the writer's */
   volatile int verdict;                                /* what is to be written down for the next start */

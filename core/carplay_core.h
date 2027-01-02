@@ -60,7 +60,7 @@ extern const char *volatile carplay_device;
 
 /* ---- CarPlay ---- */
 void carplay_start(void);
-void carplay_under(void);                              /* once: your page is made for a picture that lies under it, see carplay_plane. Without it an IHU 3.0 is LINK_OTHER, and nothing is changed there */
+void carplay_under(void);                              /* before carplay_start(), and again when your page is there (after an early start that ended badly only that counts): your page is made for a picture that lies under it, see carplay_plane. Without it an IHU 3.0 is LINK_OTHER, and nothing is changed there */
 void carplay_resize(void);                             /* the large size from the next connection on. carplay_start does it too, unless the last start ended badly */
 /* 1: an iPhone that was connected before your app was opened, and so has the unit's own size, is made to connect once more without being unplugged. It takes about
  * 10 seconds; not during a call. Off until you ask for it. Only for an IHU 3.0: nothing happens on another. It has the car's CarPlay program end and begin the

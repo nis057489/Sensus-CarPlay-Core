@@ -252,7 +252,7 @@ The public interface is defined in
 | `carplay_press()` | Handle touch input |
 | `carplay_end()` | Release the session and restore display configuration |
 | `dim_map()` | Configure instrument cluster navigation |
-| `carplay_under()` | Configure IHU 3.0 rendering behaviour |
+| `carplay_under()` | Configure IHU 3.0 rendering behaviour. Call it before `carplay_start()`, and again when the page is loaded |
 
 Applications can monitor the following state variables:
 

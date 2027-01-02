@@ -30,6 +30,7 @@ In the core each job has one file, and only that file knows its details:
 | [core/touch.c](../core/touch.c) | touches |
 | [core/car32.c](../core/car32.c), [core/car30.c](../core/car30.c) | what is different on an IHU 3.2 and on a 3.0, behind one form: [core/car.h](../core/car.h) |
 | [core/marks.c](../core/marks.c) | what one start of the app leaves for the next |
+| [core/early.c](../core/early.c) | the changes that an IHU 3.0 gets before the page is there, and how a start that it does not survive is not repeated |
 | [core/trials.c](../core/trials.c) | the same for something new that may bring the unit down: whether it is new, proven or given up, and how often a start ended badly with it |
 | [core/pictures.c](../core/pictures.c) | decoded pictures on their way to the screen, and who holds which of them |
 | [core/memory.c](../core/memory.c) | the unit's own memory, and pieces of it that its graphics can read too |
@@ -44,6 +45,12 @@ map off it wakes 50 times a second, else 250 times.
 `known()` reads the code from `0x1E000` to `0x38000` and makes a checksum of it (FNV-1a over 32-bit words). Four builds are known (`BUILDS` in [core/dipo.c](../core/dipo.c)): `4971FD1F`,
 `0F5D5C05`, whose places are all `0x10` lower but for `car_places.ui` (found by zengchao0215 for Lysview), `D9E75D0D` of an IHU 3.0 (found by kaamo5 for Lysview), and the older `08B3C81F` of an IHU 3.0, which has the same places (compared by mazzarin for Stormbreaker). The code also has to use each of our places. If it is another one, nothing is
 written, and `carplay_link` is `LINK_OTHER`. Then `dipo_alone()` takes the name `CarPlayCoreOwner`, so that only one app does all this.
+
+On an IHU 3.0 the app's page has to be made for a picture that lies under it. The program reads that from the page's file, as Qt has the page only some 16 seconds after the program's start while the unit starts
+(four times of four in a car): an iPhone that connects meanwhile then has the full size from the beginning. The unit starts the app by itself, so a start that takes it down must not be followed by another such one. That is what
+[core/early.c](../core/early.c) is for: `data\early-try` is there for ten seconds after the first change, and again from the moment the first iPhone connects until it has been connected for ten seconds; not while nothing
+happens, and not after the app was ended in good order, as the unit does when the car is turned off. A start that finds it waits for the page, as all did before. The one after that tries again, and if that ends badly too, all
+further ones wait (`early-bad`). The early start has run in one car; **that it is held back after a bad end has only been tested on a PC.**
 
 ## 1. The larger picture, and 60 a second
 

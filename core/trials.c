@@ -31,6 +31,7 @@ void trial_write(trial *t)
   if (is == WELL) keep_mark(t->twice, 0);
   if (on == t->marked) return;
   keep_mark(t->now, on);
+  if (on && t->at_once) flush_mark(t->now);
   int there = on && has_mark(t->now);
   if (on && !there) { LOGE("[trial] without its mark it is not tried that %s", t->what); trial_off(t); }
   t->marked = there;

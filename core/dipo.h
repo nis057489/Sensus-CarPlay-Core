@@ -35,7 +35,8 @@ extern struct dipo_state { u32 client, settings, told, screen, input, session, s
 int dipo_read(void);                                   /* 0: DiPO.exe is not there any more. All but who has the screen: turn_who_has() */
 
 u32 dipo_programs(void);                               /* looks which programs run, tells the log who has come and gone, and gives DiPO.exe's number; 0: it is not there */
-int dipo_open(u32 id, int may_under);                  /* LINK_READY, or why not: LINK_... may_under: the page is made for a picture that lies under it */
+enum { UNDER_EARLY = 1, UNDER_THERE };                 /* may_under: the page is made for a picture that lies under it, and is still to come, or is there. 0: it is not, or has not said so */
+int dipo_open(u32 id, int may_under);                  /* LINK_READY, or why not: LINK_... */
 extern int dipo_rival;                                 /* Lysview runs: it writes the same places, and does not know of dipo_alone() */
 int dipo_alone(void);                                  /* 0: another app on this core runs */
 

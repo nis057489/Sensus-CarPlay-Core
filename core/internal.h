@@ -64,6 +64,7 @@ HANDLE dipo_process(void);
 enum { NO_PHONE = 1, AWAITED, COMING, STARTED, FAILED };      /* dipo.session, DiPO.exe's note of the iPhone, and the `session` below. AWAITED: it waits for the phone's network connection; COMING: it connects; STARTED: connected with CarPlay */
 extern int dipo_map;                                   /* 1: this DiPO.exe is one that has had the map in it: a 3.2 of which car_places.ui is known, or a 3.0 */
 int carplay_waits(void);                               /* how many pictures of the middle screen wait for their decoder */
+void flush_mark(const wchar_t *name);                  /* it is on the disk when this returns */
 int has_mark(const wchar_t *name);                     /* a file of that name in data */
 void keep_mark(const wchar_t *name, int on);
 void map_mark(int rate);                               /* remembers it for the next start; 0: off */

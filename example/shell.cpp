@@ -185,7 +185,7 @@ public:
   void start()
   {
     window = HIDDEN;
-    if (root() && root()->setProperty("under", QVariant(0))) carplay_under();      /* only a page that declares it is made for a picture that lies under it */
+    if (root() && root()->setProperty("under", QVariant(0))) carplay_under();      /* only a page that declares it is made for a picture that lies under it. main.cpp has said so already, but an early start may have to wait for this */
     beat = startTimer(BEAT_MS, Qt::CoarseTimer);
     if (!sysui) {                                      /* no way to ask the unit: just show it */
       last.x = 10; last.y = 56; last.width = 748; last.height = 856; last.layoutState = FULL;

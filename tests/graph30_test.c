@@ -502,6 +502,7 @@ volatile unsigned video_pictures;
 static char marks[200];                                /* the files in data: "name;" for each */
 static char *mark_at(const wchar_t *name) { static char t[40]; int n = 0; while (name[n]) t[n] = (char)name[n], n++; t[n++] = ';'; t[n] = 0; char *at = marks; while (*at && strncmp(at, t, (size_t)n)) at = strchr(at, ';') + 1; return *at ? at : 0; }
 int has_mark(const wchar_t *name) { return mark_at(name) != 0; }
+void flush_mark(const wchar_t *name) { (void)name; }    /* only for a trial that is `at_once`: there is none here */
 void keep_mark(const wchar_t *name, int on)
 {
   char *at = mark_at(name);

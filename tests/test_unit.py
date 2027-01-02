@@ -29,6 +29,7 @@ STORIES += ["burst"]
 STORIES += ["mapcamera", "mapcamera_new", "mapcamera_30"]
 STORIES += ["unasked", "unaskedfirst", "unaskedquick", "unaskedtile", "unaskedopen", "unaskedlate", "unaskedbusy", "unaskedleft", "unaskedagain", "unaskedthere", "unaskedaway", "unaskedown", "unaskedshut", "unaskedshutold", "unaskedshutown", "unaskedloan", "unaskedmore", "unaskedend", "unaskedendlarge", "waitsasked", "waitsleft", "adapterfirst", "cableonly"]
 STORIES += ["freed", "freed_30", "fewslots"]
+STORIES += ["slowpage"] + ["slowpage%s_30" % s for s in ("", "bad", "twice", "off", "again", "wait", "left", "dies")]
 STORIES += ["mapnamed", "mapnamed_30", "mapunnamed"]
 STORIES += [s + "_30" for s in ("older", "map", "maplook", "maplooklive", "mapthreads", "mapother", "mapdown", "maptries", "mapflaps", "mapback", "mapwrong", "mapdeaf", "mapended", "mapbroken", "mapslow", "maptaken", "mapover", "mapforced", "mapnospare", "mapneeds", "mapneedsdrawn", "mapdriver", "plane", "small", "menu", "jam", "playerless", "lateend", "silent", "nothing", "gone", "stale", "other", "wrongplaces", "closed", "refused", "back", "busy", "leave", "own", "faster", "clock", "swipes", "broken", "early", "again",
                                 "rival", "connecting", "swapped", "secondchance", "nextphone", "away", "strange", "handed", "nolist", "toolate", "slow", "race", "race2", "covered", "coveredlong", "camerareplug", "camerareplugsoon", "camerareplugafter", "camerareplughome", "camerareplugend", "camerareplugcall", "camerareplugmoment", "camerastream", "camerarace", "cameratwice", "camerafirst", "reverse", "reverse_call", "reverse_short", "reverse_end", "reverse_late", "reverse_twice", "reverse_left", "reverse_cross", "reverse_pending", "owner2", "reverse_gap", "reverse_jam", "reverse_popup", "camerahomesees", "camerahome", "camerahomeback", "camerahomecall", "camerahomeend", "camerahomeother", "camerahomeunplug", "saysno", "notjoined", "nokey", "opening", "twice", "notmade", "queuelock",
@@ -567,7 +568,9 @@ def on_call(_uc, at, _size, _):
     elif n == "?fromWCharArray@QString@@SA?AV1@PBGH@Z": t = wstr(arg(1), arg(2)); a = alloc(2 * len(t) + 2); wput(a, t); w32(arg(0), a); r = arg(0)
     elif n.startswith("?utf16@"): r = u32(arg(0))
     elif n.startswith("?fromLocalFile"): w32(arg(0), u32(arg(1))); r = arg(0)
-    elif n.startswith("?setSource"): props["source"] = wstr(u32(arg(1)))
+    elif n.startswith("?setSource"):
+        props["source"] = wstr(u32(arg(1)))
+        if STORY.startswith("slowpage"): return pause("setSource", now + 16500)
     elif n == "??0QVariant@@QAA@H@Z": w32(arg(0), arg(1)); r = arg(0)
     elif n == "??0QVariant@@QAA@ABVQString@@@Z": w32(arg(0), u32(arg(1))); r = arg(0)
     # the unit's network framework
@@ -3312,8 +3315,73 @@ def queuelock():
 def notmade():
     """a unit whose picture lies under the window, and an app whose page is not made for that"""
     global QML
-    QML = b""; start(); place(4); advance(1500); Car.connect(); advance(3000)
+    QML = b""; put(HOME + "app\\qml\\main.qml"); start(); place(4); advance(1500); Car.connect(); advance(3000)
     check("it is told as another unit, and nothing is changed", props["car"] == -2 and not Car.written and not Plane.opened and not Plane.checked and "not made for that" in the_log(), (props, Car.written))
+
+
+def page_comes_late():
+    """the unit has just started: the page is there 16 s after the program (four starts of a car with an IHU 3.0), and the iPhone connects meanwhile"""
+    global gui, layout
+    os.makedirs(real("\\HDD7\\Qt")); layout = (8, 320, 748, 576, 8, 499, 3)
+    cmd = alloc(256); wput(cmd, '0x00000001 %s "" "" 1:3:1:0:0x1f:2' % APP_ID); Car.begin()
+    gui = Thread(base + entry, (1, 0, cmd), "first thread"); check("the page is being loaded", run(gui) == "setSource"); threads.append(gui)
+    advance(3000)
+early_marks = lambda: sorted(f for f in os.listdir(real(HOME + "data")) if f.startswith("early") and f != "early-good")
+
+
+def slowpage():
+    page_comes_late(); check("the first iPhone's size is set before the page is there", picture_size() == Car.OURS, picture_size())
+    check("a mark says that it is being tried, on a 3.0", early_marks() == ["early-try"] * OLD, early_marks())
+    Car.connect(); advance(17000); place(4); advance(900); live(); advance(3000)
+    check("the iPhone has the full size from the start: it does not have to connect once more", "session is to end" not in the_log() and now_is("live", "size") == (2, 2), props)
+    check("and the mark is gone once the iPhone has been connected for a while", not early_marks(), early_marks())
+
+
+def slowpagebad(twice=False):
+    """the last start changed something before the page was there, and the unit went down. It starts the app by itself: that must not happen again and again"""
+    put(HOME + "data\\dim-60"); put(HOME + "data\\two-fingers"); put(HOME + "data\\early-try"); Dim.begin()
+    if twice: put(HOME + "data\\early-try-2")
+    page_comes_late(); Dim.server(); advance(3000)
+    check("nothing at all is changed in DiPO.exe before the page is there", not Car.written and "going into" not in the_log() and picture_size() != Car.OURS, (Car.written, the_log()[-600:]))
+    check("it is noted", early_marks() == [("early-try-2", "early-bad")[twice]], early_marks())
+    advance(14000); check("then it goes on as ever", now_is("car") == (1,) and picture_size() == Car.OURS, (props, picture_size()))
+def slowpagetwice(): slowpagebad(True)
+
+
+def slowpageoff():
+    """it ended badly twice: never again"""
+    put(HOME + "data\\early-bad"); page_comes_late(); check("nothing is changed before the page is there", not Car.written and early_marks() == ["early-bad"], (Car.written, early_marks()))
+    advance(17000); check("then it goes on as ever", now_is("car") == (1,) and picture_size() == Car.OURS, (props, picture_size()))
+
+
+def slowpageagain():
+    """it ended badly once, and the start after that waited: this one tries again, and goes well"""
+    put(HOME + "data\\early-try-2"); page_comes_late(); check("it is tried once more", picture_size() == Car.OURS and early_marks() == ["early-try", "early-try-2"], (picture_size(), early_marks()))
+    advance(9000); check("nothing has come of it, but no iPhone has been there yet", early_marks() == ["early-try-2"], early_marks())
+    Car.connect(); advance(12000); check("an iPhone has connected without harm: all is forgotten", not early_marks(), early_marks())
+
+
+def slowpagewait():
+    """the driver's door is opened, and nobody drives: no iPhone for long. Then one comes after all"""
+    page_comes_late(); advance(9000); check("nothing has happened for ten seconds: the mark is gone, so the car may be turned off in any way", not early_marks(), early_marks())
+    advance(120000); check("and stays so", not early_marks(), early_marks())
+    Car.connect(); advance(1000); check("the first iPhone connects two minutes later: that is marked too", early_marks() == ["early-try"], early_marks())
+    Car.unplug(); advance(12000); check("it goes at once: nothing came of it", not early_marks(), early_marks())
+    Car.connect(); advance(5000); check("the next one is marked", early_marks() == ["early-try"], early_marks()); advance(7000); check("until it has been connected for ten seconds", not early_marks(), early_marks())
+    Car.unplug(); advance(1000); Car.connect(); advance(1000); check("those that follow are not", not early_marks(), early_marks())
+
+
+def slowpageleft():
+    """the car is turned off while the mark is there: the unit ends the app in good order"""
+    page_comes_late(); advance(14500); Car.connect(); advance(1000); check("the mark is there", early_marks() == ["early-try"], early_marks())
+    timers.clear(); gui.wake, gui.then = now, lambda: 0; advance(3000); check("that is not taken for a bad end", "exit 0" in the_log() and not early_marks(), (early_marks(), the_log()[-400:]))
+
+
+def slowpagedies():
+    """DiPO.exe ends right after something was changed in it, and the unit does not go down"""
+    page_comes_late(); Car.lives = False; running.remove("DiPO.exe"); advance(3000); check("it is noted", early_marks() == ["early-try-2"], early_marks())
+    Car.lives = True; running.insert(2, "DiPO.exe"); Car.begin(); Car.written.clear(); advance(4000); check("the next one is left alone until the page is there", not Car.written and picture_size() != Car.OURS, (Car.written, picture_size()))
+    advance(9000); check("then it is used, in its own size, as after any other end of it", now_is("car", "size") == (1, 0), props)
 
 
 def reverse_late():
@@ -3796,5 +3864,5 @@ broken = [hex(a) for a, n in sizes.items() if bytes(uc.mem_read(a + n, 16)) != b
 check("no write behind a block of memory", not broken, broken)
 errors = [x for x in the_log().splitlines() if "ERROR" in x or " there is no " in x]
 if VERBOSE: print(the_log())
-check("no errors in the log but those expected", STORY in ("unaskedbusy", "unaskedmore", "ownbusy", "ownturn", "ownback", "ownend", "adapteralways", "drawncut", "drawnturn", "drawnpile", "drawnfails", "mapslow", "mapwrong", "mapdeaf", "mapother", "mapdown", "maptries", "mapdriver", "sharedown", "sharetwice", "directstart", "broken", "silent", "busy", "lastcall", "secondchance", "nothing", "gone", "stale", "other", "othernone", "wrongplaces", "pinchother", "closed", "refused", "race", "race2", "toolate", "slow", "strange", "nolist", "notjoined", "nokey", "camerafirst", "covered", "notmade", "reverse_late", "rejoinpending", "rejoinsilent", "rejoinmutekept", "rejoinendjam", "rejoinlost", "rejointired", "rejoinmend", "rejoinmend2", "reverse_jam", "rejoinjam", "beginjam", "beginlost", "crossed") or CASE == "map_new" or not errors, errors)
+check("no errors in the log but those expected", STORY in ("slowpagebad", "slowpagetwice", "slowpagedies", "unaskedbusy", "unaskedmore", "ownbusy", "ownturn", "ownback", "ownend", "adapteralways", "drawncut", "drawnturn", "drawnpile", "drawnfails", "mapslow", "mapwrong", "mapdeaf", "mapother", "mapdown", "maptries", "mapdriver", "sharedown", "sharetwice", "directstart", "broken", "silent", "busy", "lastcall", "secondchance", "nothing", "gone", "stale", "other", "othernone", "wrongplaces", "pinchother", "closed", "refused", "race", "race2", "toolate", "slow", "strange", "nolist", "notjoined", "nokey", "camerafirst", "covered", "notmade", "reverse_late", "rejoinpending", "rejoinsilent", "rejoinmutekept", "rejoinendjam", "rejoinlost", "rejointired", "rejoinmend", "rejoinmend2", "reverse_jam", "rejoinjam", "beginjam", "beginlost", "crossed") or CASE == "map_new" or not errors, errors)
 sys.exit(1 if fails else 0)

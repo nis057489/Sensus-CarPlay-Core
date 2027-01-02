@@ -16,6 +16,23 @@ static const core_app app = { g_data, L"CarPlay-logs", exe_name };
 static QString qs(const wchar_t *s) { return QString::fromWCharArray((const ushort_t *)s, (int)ihu_wcslen(s)); }
 static void on_qt_message(QtMsgType type, const QMessageLogContext &, const QString &text) { LOG("[qt %d] %S", (int)type, (const wchar_t *)text.utf16()); }
 
+/* Whether the page declares `property int under`: only then it is made for a picture that lies under it. Read from its file, as Qt has it only some 16 s
+ * after the program's start while the unit starts (an IHU 3.0, four times of four), and until carplay_under() the core leaves a 3.0 alone */
+static bool page_is_for_under(const wchar_t *path)
+{
+  static const char WORDS[] = "property int under:";
+  enum { MOST = 256 * 1024, LENGTH = sizeof WORDS - 1 };
+  HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  if (h == INVALID_HANDLE_VALUE) return false;
+  DWORD size = GetFileSize(h, 0), n = 0;
+  char *text = size >= LENGTH && size <= MOST ? (char *)ihu_alloc(size) : 0;
+  bool is = false;
+  if (text && ReadFile(h, text, size, &n, 0)) for (DWORD i = 0; !is && i + LENGTH <= n; i++) is = text[i] == 'p' && !memcmp(text + i, WORDS, LENGTH);
+  ihu_free(text);
+  CloseHandle(h);
+  return is;
+}
+
 extern "C" int ihu_main(void)
 {
   static prog_args args;
@@ -37,6 +54,7 @@ extern "C" int ihu_main(void)
   wsprintfW(qdir, L"%sqml", dir);
   wsprintfW(path, L"%s\\main.qml", qdir);
 
+  if (page_is_for_under(path)) carplay_under();
   carplay_rejoin(1);
   carplay_start();                                         /* before Qt, which takes up to ten seconds while the unit starts: the iPhone may connect meanwhile */
 

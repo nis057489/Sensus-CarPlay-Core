@@ -18,6 +18,7 @@
 #include "adapter.h"
 #include "marks.h"
 #include "both.h"
+#include "early.h"
 #include "page.h"
 #include "ring.h"
 #include "size.h"
@@ -173,11 +174,13 @@ STEP int look_there(const picture_way *way, const rejoin_way *again, u32 now, in
   looked = now;
   if (way->round) way->round(1);
   if (carplay_look()) {
+    early_look(now, dipo.session);
     if (again) *once_more = again->due() == DUE_NOW;   /* the connected iPhone has the small size, and can connect once more */
     adapter_beat(now, 1, carplay_where && wants);
     return 1;
   }
   LOGE("[car] DiPO.exe has ended");
+  early_gone();
   map_gone(); pinch_gone(); into_gone(); menu_gone(); touch_gone(); ring_gone(); adapter_gone(0);
   carplay_link = LINK_NONE; carplay_size = 0;          /* its handle stays open: the other thread may be using it */
   if (turn_phase >= WAITING) { turn_to(WAITING, "there is nobody to give it back to"); end_live(LIVE_NO, "DiPO.exe has ended"); }
@@ -503,6 +506,7 @@ static DWORD worker(void *unused)
   /* the unit's own CarPlay page comes next, perhaps: it needs the unit's size */
   if (ready) put_back();
   if (its_way()->traced) trace_watch(GetTickCount(), 1);
+  early_end();
   map_trying(0); map_asking(0);                        /* an orderly end: the unit did not go down */
   if (turn_phase >= WAITING) end_live(LIVE_NO, "the app ends");
   if (ready) pinch_end();
@@ -514,6 +518,7 @@ static DWORD worker(void *unused)
 void carplay_start(void)
 {
   enum { READS = 249 };                                /* before all else of ours but the guard: the ring has room for a few pictures only */
+  if (may_under) may_under = UNDER_EARLY;
   lock_init(&placing); pieces_init();
   looks_remembered(); marks_map(); pinch_remembered();
   if (marks_size_may()) size_wish = 1;
@@ -525,7 +530,7 @@ void carplay_resize(void) { size_wish = 1; }
 void carplay_rate(void) { size_rate(its_way()->fps()); if (!carplay_ending && (carplay_size == 1 || carplay_size == 2)) size_wish = 1; }      /* only if the large size is wanted at all */
 void carplay_show(int on) { if (on && carplay_live < 0) carplay_live = LIVE_NO; wanted = wants = on; }
 void carplay_on(int place) { carplay_where = place; place_under(); }
-void carplay_under(void) { may_under = 1; }
+void carplay_under(void) { may_under = UNDER_THERE; }
 void carplay_press(void) { touch_press(); }
 void carplay_end(void)
 {

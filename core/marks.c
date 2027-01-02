@@ -13,6 +13,14 @@ static int leave_mark(const wchar_t *name)
   return 1;
 }
 int has_mark(const wchar_t *name) { return there(name); }
+void flush_mark(const wchar_t *name)
+{
+  wchar_t w[300];
+  HANDLE h = CreateFileW(kept(w, name), GENERIC_WRITE, 0, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  if (h == INVALID_HANDLE_VALUE) return;               /* trial_write() sees that it is not there */
+  FlushFileBuffers(h);
+  CloseHandle(h);
+}
 void keep_mark(const wchar_t *name, int on) { if (on) leave_mark(name); else no_mark(name); }
 
 /* the map for the driver display: whether it was on, and whether the unit went down with it (map.c) */
