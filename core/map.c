@@ -426,6 +426,9 @@ void map_beat(u32 now, int session)                    /* session: COMING, START
   ask_for_key(now, session);
 }
 
+/* None of the map's marks may stay: the unit did not go down. The decoder takes its own away when it is closed, which nobody asked for here: an app that ended within the map's first 100
+ * pictures looked like one that the decoder had ended, and the next start gave the map to the video chip for good (0.8.5, in an S90 with an IHU 3.0, whose chip cannot do it) */
+void map_end(void) { stream_ends(); map_trying(0); map_asking(0); }
 void map_gone(void) { stream_ends(); part = IDLE; there = 0; if (on) dim_state = DIM_WAITS; }      /* DiPO.exe has ended, and with it all that was in it */
 void dim_map(int rate)
 {

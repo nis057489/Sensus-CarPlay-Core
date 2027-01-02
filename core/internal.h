@@ -90,6 +90,7 @@ void pinch_gone(void), pinch_remembered(void);
 /* ---- map.c ---- */
 void map_beat(u32 now, int session);                   /* on carplay.c's thread */
 void map_gone(void);
+void map_end(void);                                    /* the app ends in good order: carplay_end() then waits in map_closed() until the decoder is closed */
 int map_idle(void);                                    /* 1: map_beat() has nothing to do before the page asks for the map */
 void map_was_on(int rate);
 void looks_remembered(void);                           /* map_look.c: what was chosen for the map */
