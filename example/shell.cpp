@@ -269,7 +269,7 @@ private:
     }
     set("car", carplay_link); set("size", carplay_size); set("live", carplay_live);
     set("dim", dim_state); set("dimRate", dim_rate); set("dimChip", dim_chip); set("route", carplay_route); set("lent", carplay_lent);
-    static const char *const LOOK[MAP_LOOKS] = { "mapShow", "mapCard", "mapArrival", "mapZoom", "mapSize" };      /* a page without them has none of it to choose */
+    static const char *const LOOK[MAP_LOOKS] = { "mapShow", "mapCard", "mapArrival", "mapZoom", "mapSize", "mapTheme" };      /* a page without them has none of it to choose */
     for (int i = 0; i < MAP_LOOKS; i++) if (looks[i] != dim_looks[i]) { looks[i] = dim_looks[i]; set(LOOK[i], looks[i]); }
     if (pinch != pinch_state) { pinch = pinch_state; set("pinch", pinch); }
   }

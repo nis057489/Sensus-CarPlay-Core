@@ -277,7 +277,8 @@ seconds. The words and those times are from klusekP's [SensusCarPlay-Source](htt
 which names LIVI, mib2q-carplay-rgi, mhi2_altscreen_carplay and mh2p-cluster as its sources. The code here is our own and goes through the car's receiver. This has run in
 an XC40 with an IHU 3.2. That project can also ask for a larger picture and make it smaller; that costs the processor time for every picture and is not done here. Instead the iPhone can be told that
 the display is larger than it is, in millimetres, for the same 640 × 384 dots (`LOOK_SIZE`): it should then draw the turn, its borders and all writing smaller, from its next connection
-on. That has not been seen in a car yet.
+on. That has not been seen in a car yet. The driver display's theme covers a part of the picture, most of it at the top, and the app cannot tell which theme is set. So the driver says it
+(`LOOK_THEME`), and the iPhone is told to keep what matters out of that part (`look_size()`), from its next connection on too. That has been seen in an S90 with an IHU 3.0, with the theme Performance.
 
 **The middle screen comes first.** It is still asked for at 60 a second (Lysview goes down to 30), and the map's threads are less urgent than all of
 its own. When ten of its pictures wait for the decoder for a tenth of a second, or two times five seconds in a row are bad (`dim_watch`), the map is not
