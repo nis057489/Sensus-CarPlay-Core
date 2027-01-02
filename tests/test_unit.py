@@ -9,13 +9,16 @@ its player and the iPhone are stand-ins too, made after what the programs of an 
 takes the place of core/graph30.c as well (test_graph30.py is for that). So this shows that the program does what it
 should with them, not that the unit behaves like them. Time is made up."""
 import importlib.util
+import ctypes
 import json
+import mmap
 import os
 import re
 import shutil
 import struct
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 STORIES = ["show", "small", "menu", "jam", "silent", "nothing", "gone", "stale", "other", "othernone", "closed", "refused", "back", "busy", "leave", "own", "faster", "clock", "swipes", "broken", "early", "again", "tile", "smalltile", "rival", "connecting", "wrongplaces", "show_new", "menu_new", "leave_new", "tile_new", "other_new", "connecting_new", "wrongplaces_new",
@@ -34,17 +37,34 @@ STORIES += [s + "_30" for s in ("older", "map", "maplook", "maplooklive", "mapth
                                 "adapter", "adaptersoon", "adapterlate", "adapterterms", "adaptertwice", "adapternever", "adapteralways", "adaptercamera", "adaptercall", "adaptercovered", "adaptermenu", "adapterend", "adapterpulled", "adapterhome", "adapterleft", "adapterstop", "adapterstopgo", "adapterslow", "adapternew", "adapterseen")] + ["race", "race2"]
 STORIES += [s + unit for s in ("ownpage", "ownaway", "ownaside", "ownbusy", "ownasked", "owntile", "ownopen", "ownstale", "ownlast", "owndown", "ownturn") for unit in ("", "_30")]
 STORIES += ["ownback", "ownend"]
-if "--shard" in sys.argv:                                                     # 2/6: only the second sixth of them, for several PCs at once
+TAKES = {}      # seconds on GitHub, of those that take long; it is enough if they are about right. Each run prints its longest
+
+
+def part(at, of):
+    """this part of the stories when several PCs share them: the longest are dealt out first, each to the PC that has the least to do"""
+    parts = [[0, []] for _ in range(of)]
+    for s in sorted(STORIES, key=lambda s: -TAKES.get(s, 3)): p = min(parts, key=lambda p: p[0]); p[0] += TAKES.get(s, 3); p[1].append(s)
+    return parts[at - 1][1]
+
+
+def run_all(stories, more=()):
+    """each is a program of its own, as many at once as there are processors, the longest first. Gives those that failed"""
+    def one(s): t = time.monotonic(); d = subprocess.run([sys.executable, os.path.abspath(__file__), s, *more], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); return s, d, time.monotonic() - t
+    with ThreadPoolExecutor(min(len(stories), os.cpu_count() or 1)) as pool: done = list(pool.map(one, sorted(stories, key=lambda s: -TAKES.get(s, 3))))
+    print("".join(d.stdout for _, d, _ in done), end="")
+    print("%d stories, the longest: %s" % (len(done), ", ".join("%s %.0f s" % (s, t) for s, _, t in sorted(done, key=lambda x: -x[2])[:25])))
+    return [s for s, d, _ in done if d.returncode]
+
+
+if "--shard" in sys.argv:                                                     # 2/6: only the second of six parts
     i = sys.argv.index("--shard"); at, of = map(int, sys.argv[i + 1].split("/")); del sys.argv[i:i + 2]
     if not 1 <= at <= of: sys.exit("--shard is like 2/6")
-    STORIES = STORIES[at - 1::of]
+    STORIES = part(at, of)
 if len(sys.argv) < 2 or sys.argv[1] not in STORIES + ["speed", "speedmap"]:              # those two: for test_speed.py
-    with ThreadPoolExecutor(min(len(STORIES), os.cpu_count() or 1)) as pool:       # each story is a program of its own
-        done = list(pool.map(lambda s: subprocess.run([sys.executable, __file__, s] + sys.argv[1:], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT), STORIES))
-    print("".join(d.stdout for d in done), end="")
-    sys.exit("FAILED" if any(d.returncode for d in done) else 0)
+    failed = run_all(STORIES, sys.argv[1:])
+    sys.exit("FAILED: " + ", ".join(failed) if failed else 0)
 
-from unicorn import Uc, UcError, UC_ARCH_ARM, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_THUMB  # noqa: E402
+from unicorn import Uc, UcError, UC_ARCH_ARM, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_THUMB, UC_PROT_READ, UC_PROT_WRITE  # noqa: E402
 from unicorn.arm_const import *  # noqa: E402, F403
 
 CASE, VERBOSE = sys.argv[1], "-v" in sys.argv
@@ -79,12 +99,58 @@ uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
 uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A9 if OLD else UC_CPU_ARM_CORTEX_A15)      # a 3.0's refuses sdiv, udiv and vfma
 uc.reg_write(UC_ARM_REG_C1_C0_2, uc.reg_read(UC_ARM_REG_C1_C0_2) | (0xF << 20))
 uc.reg_write(UC_ARM_REG_FPEXC, 0x40000000)
-u32 = lambda a: struct.unpack("<I", uc.mem_read(a, 4))[0]
+
+
+def straight(uc):
+    """Unicorn's own functions for one register or one word take ten times as long, and a story asks for millions of them. Another release of it may not have what is used here: then they stay"""
+    try: from unicorn.unicorn_py3.unicorn import uclib; unit = uc._uch
+    except (ImportError, AttributeError): return uc.reg_read, lambda a: struct.unpack("<I", uc.mem_read(a, 4))[0], lambda: [uc.reg_read(r) for r in R[:3]]
+    read, look, slow = uclib.uc_reg_read, uclib.uc_mem_read, uc.reg_read
+    value = ctypes.c_uint32(); at, as_bytes, plain = ctypes.byref(value), (ctypes.c_char * 4).from_buffer(value), set(R) | {UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_PC}
+
+    def reg_read(r, *more):
+        if r not in plain or read(unit, r, at): return slow(r, *more)
+        return value.value
+
+    def word(a):
+        e = look(unit, a, as_bytes, 4)
+        if e: raise UcError(e, a, 4)
+        return value.value
+    three, ids, batch = (ctypes.c_uint32 * 3)(), (ctypes.c_int * 3)(*R[:3]), uclib.uc_reg_read_batch
+    places = (ctypes.c_void_p * 3)(*[ctypes.addressof(three) + 4 * i for i in range(3)])
+
+    def first_three():
+        e = batch(unit, ids, places, 3)
+        if e: raise UcError(e)
+        return three
+    return reg_read, word, first_three
+
+
+uc.reg_read, u32, first_three = straight(uc)
 i32 = lambda a: struct.unpack("<i", uc.mem_read(a, 4))[0]
 s32 = lambda v: v - (1 << 32) if v >> 31 else v
 w32 = lambda a, *v: uc.mem_write(a, struct.pack("<%dI" % len(v), *[x & 0xFFFFFFFF for x in v]))
 wput = lambda a, t: uc.mem_write(a, t.encode("utf-16le") + b"\0\0")
-for at, n in ((HEAP, HEAP_SIZE), (STUBS, 0x100000), (STACKS, 32 * STACK), (SHARED, 0x100000)): uc.mem_map(at, n)
+for at, n in ((STUBS, 0x100000), (STACKS, 32 * STACK), (SHARED, 0x100000)): uc.mem_map(at, n)
+ours = []                                # memory for pictures, never for code: where the program has it, where that ends, and how far from there the PC has it
+
+
+def map_ours(at, n):
+    m = mmap.mmap(-1, n); here = ctypes.addressof(ctypes.c_char.from_buffer(m))
+    uc.mem_map_ptr(at, n, UC_PROT_READ | UC_PROT_WRITE, here); ours.append((at, at + n, here - at, m))
+
+
+def copy(to, from_, n):
+    """memcpy. Most of what a story calls is this, for the rows of pictures: directly in the PC's memory it takes a tenth of the time"""
+    a = b = None
+    for at, end, off, _ in ours:
+        if at <= to and to + n <= end: a = to + off
+        if at <= from_ and from_ + n <= end: b = from_ + off
+    if a is None or b is None: uc.mem_write(to, bytes(uc.mem_read(from_, n)))
+    else: ctypes.memmove(a, b, n)
+
+
+map_ours(HEAP, HEAP_SIZE)
 heap_at, sizes, spare = HEAP, {}, {}
 
 
@@ -124,6 +190,19 @@ uc.mem_map(base, (struct.unpack_from("<I", exe, opt + 56)[0] + 0xFFF) & ~0xFFF)
 for i in range(struct.unpack_from("<H", exe, pe + 6)[0]):
     vs, va, rs, ro = struct.unpack_from("<4I", exe, opt + struct.unpack_from("<H", exe, pe + 20)[0] + 40 * i + 8)
     uc.mem_write(base + va, exe[ro:ro + min(rs, vs)])
+
+
+def device(at, size, written):
+    """memory that tells what is written there. A hook for that would make every access to any memory slower, up to four times"""
+    mem = bytearray(size)
+    def read(_uc, a, n, _): return int.from_bytes(mem[a:a + n], "little")
+    def write(_uc, a, n, v, _):
+        mem[a:a + n] = (v & (1 << 8 * n) - 1).to_bytes(n, "little")
+        written(a, v & 0xFFFFFFFF)
+    uc.mmio_map(at, size, read, None, write, None)
+    return mem
+
+
 names, by_name = [], {}
 
 
@@ -249,7 +328,7 @@ class Share:
         return bytes(out)
 
 
-uc.mem_map(Share.AT, Share.SIZE)
+map_ours(Share.AT, Share.SIZE)
 
 
 class Held:
@@ -292,13 +371,18 @@ def omx_state(d, new): d.state = new; pending.append((u32(d.cb), (d.comp, 0, 0, 
 def on_call(_uc, at, _size, _):
     global updates, last_error, came, out_at, now
     n = names[(at - STUBS) // 4]
+    if n == "memcpy":                                    # by far the most of them
+        to, from_, size = first_three()
+        work["calls"] += 1; work["written"] += size
+        if Share.AT <= to < Share.AT + Share.SIZE: Share.written(to)
+        copy(to, from_, size)
+        if Held.wanted and not in_call and any(u32(b + 8) <= from_ < u32(b + 8) + sizes[u32(b + 8)] for b in Decoder.buffers[1]):
+            Held.wanted, Held.at = False, from_; return pause("memcpy", now + 400, None, Held.done)
+        return
     r = 0
     if n not in ("EnterCriticalSection", "LeaveCriticalSection"): work["calls"] += 1
     if n[:2] == "gl": work["gl"] += 1
-    if n == "memcpy":
-        work["written"] += arg(2)
-        if Share.AT <= arg(0) < Share.AT + Share.SIZE: Share.written(arg(0))
-    elif n == "glTexSubImage2D": work["uploaded"] += arg(4) * arg(5) * {0x1909: 1, 0x190A: 2}.get(arg(6), 4)
+    if n == "glTexSubImage2D": work["uploaded"] += arg(4) * arg(5) * {0x1909: 1, 0x190A: 2}.get(arg(6), 4)
     elif n == "ReadProcessMemory": work["looks"] += 1
     elif n == "WriteFile": work["log"] += arg(2)
     if n.startswith("omx."): dec = Decoder; assert dec.use and dec.comp == arg(0)
@@ -313,11 +397,6 @@ def on_call(_uc, at, _size, _):
     if n == "GetTickCount": r = int(now)
     elif n == "LocalAlloc": r = alloc(arg(1))
     elif n == "LocalFree": spare.setdefault(sizes.pop(arg(0)), []).append(arg(0))
-    elif n == "memcpy":
-        uc.mem_write(arg(0), bytes(uc.mem_read(arg(1), arg(2))))
-        if Held.wanted and not in_call and any(u32(b + 8) <= arg(1) < u32(b + 8) + sizes[u32(b + 8)] for b in Decoder.buffers[1]):
-            Held.wanted, Held.at = False, arg(1); return pause("memcpy", now + 400, None, Held.done)
-        return
     elif n == "Sleep": return pause("Sleep", now + max(1, arg(0)))
     elif n == "CreateEventW": r = handle("event " + (wstr(arg(3)) if arg(3) else "")); events[r] = bool(arg(2))
     elif n == "CreateMutexW": r = handle("mutex " + (wstr(arg(2)) if arg(2) else "")); last_error = 183 if arg(2) and wstr(arg(2)) in owned else 0
@@ -900,12 +979,12 @@ class Dim:
     REG, reg, version = lambda layer, part: 0x197 + (layer - 1) * 22 + part, {}, True      # a 3.0's display is reached through its driver, which has a number for each register
     QUEUE, REQUESTS = LIB + 0xAE000, LIB + 0xAE100
     queued, in_queue, refs = [], False, 0                                         # a 3.0's: what waits in the library's queue; that one is at work
-    led, pieces, order = [], 0, 0
+    led, watched, pieces, order = [], False, 0, 0
 
     def may_write(a, size): return a >= Dim.ROOM or (a, size) in ((Dim.SERVER + 0x1C, 4), (Dim.SERVER + 0x24, 4))
     def begin():
         d = Dim
-        uc.mem_map(d.LIB, d.END - d.LIB); uc.mem_map(d.DU, 0x70000); uc.mem_map(0xE6150000, 0x1000); uc.mem_map(0x80000000, 0x2000000); uc.mem_map(d.PIECE, 0x1000000)
+        uc.mem_map(d.LIB, d.END - d.LIB); d.chip = device(d.DU, 0x70000, lambda a, v: d.watched and d.led.append((now, a, v))); uc.mem_map(0xE6150000, 0x1000); uc.mem_map(0x80000000, 0x2000000); uc.mem_map(d.PIECE, 0x1000000)
         source = open(os.path.join(ROOT, "core", "into.c")).read(); unit = "30" if OLD else "32"; code = re.search(r"CODE_%s\[\] = \{(.*?)\n\};" % unit, source, re.S).group(1)
         d.at = {k: eval(v.replace("/", "//")) for k, v in re.findall(r"\.(\w+) = ([\w +/]+)", source[source.index("{ CODE_%s, sizeof" % unit):].split("} },")[0])}
         places_, total = [(int(a, 16), int(n)) for a, n in re.findall(r"\{ (0x\w+), (\d+) \}", code)], 0x811C9DC5
@@ -926,8 +1005,8 @@ class Dim:
         for n, w, h, a, b in ((1, 768, 1024, 0x80700000, 0x80A00000), (5, 768, 1024, 0x80700000, 0x80A00000), (2, 640, 480, *d.CAR)):
             w32(r + n * 0x100, 0, w); w32(r + n * 0x100 + 0x10, w, h); w32(r + n * 0x100 + 0x20, a, b); w32(r + n * 0x100 + 0x90, 1)
         for a in d.CAR: uc.mem_write(a, b"\x77" * (640 * 480 * 4))
-        d.before = bytes(uc.mem_read(d.DU, 0x70000))
-        uc.hook_add(UC_HOOK_MEM_WRITE, lambda _u, _k, a, size, v, _: d.led.append((now, a - d.DU, v & 0xFFFFFFFF)), begin=d.DU, end=d.DU + 0x6FFFF)
+        d.before = bytes(d.chip)
+        d.watched = True
         if OLD:
             w32(d.LIB + d.at["requests"], d.REQUESTS); w32(d.REQUESTS + 4, d.QUEUE); w32(d.QUEUE + 4, 1)
             d.reg = {0x272: 1, 0x273: 0x41, 0x274: 0x2}
@@ -947,11 +1026,11 @@ class Dim:
     def untouched():
         """the driver display is the car's own, and all that was borrowed is as it was"""
         d = Dim
-        return d.reg == d.before and all(bytes(uc.mem_read(a, 0x300000)) == b"\x33" * 0x300000 for a in d.SPARE) if OLD else bytes(uc.mem_read(d.DU, 0x70000)) == d.before
+        return d.reg == d.before and all(bytes(uc.mem_read(a, 0x300000)) == b"\x33" * 0x300000 for a in d.SPARE) if OLD else bytes(d.chip) == d.before
     def on_ours(): return Dim.shown() in ((Dim.SPARE + (Dim.PIECE, Dim.PIECE + 0x12D000)) if OLD else (Dim.PIECE, Dim.PIECE + 0x12C000))
     def lead_to(*at):
         if OLD: Dim.reg[Dim.REG(2, 7)], Dim.reg[Dim.REG(2, 8)] = at
-        else: w32(Dim.DU + 0x220, *at)
+        else: Dim.watched = False; w32(Dim.DU + 0x220, *at); Dim.watched = True      # the car's own, not the program's
     def server():
         """the library sets up a server for the next iPhone"""
         d = Dim; w32(d.LIB + d.at["client"], Car.CLIENT); Car.put(Car.CLIENT, d.SERVER); Car.put(Car.CLIENT + d.at["touch"], d.TOUCH); w32(d.SERVER + 0x1C, d.LIB + d.at["copy"], 0, d.LIB + d.at["made"])
@@ -1209,12 +1288,12 @@ class Plane:
     def end(*_): Plane.ended += 1; Plane.size_then = picture_size(), told(); assert Plane.state == Plane.NONE, "the decoder is still open"; return 1
     CALLS = [open, give, close, lambda *_: Plane.state, lambda *_: Plane.shown, lambda *_: Plane.alone, lambda *_: len(Plane.early) or Plane.waiting, lambda *_: 330 - len(Plane.early), lambda *_: Plane.wants_key or Plane.gone and not Plane.covered, put, tidy, lambda *_: Plane.covered, check, end, expect, fresh, lambda *_: Plane.state == Plane.PICTURE or Plane.breaks, lambda *_: Plane.in_turn]
 
-    def called(_uc, _kind, _at, _size, what, _): w32(Plane.BOX, int(Plane.CALLS[what - 1](*struct.unpack("<6i", uc.mem_read(Plane.BOX + 4, 24)))))
+    def called(a, what):
+        if a == 28: struct.pack_into("<I", Plane.box, 0, int(Plane.CALLS[what - 1](*struct.unpack_from("<6i", Plane.box, 4))) & 0xFFFFFFFF)
 
 
 if OLD:
-    uc.mem_map(Plane.BOX, 0x1000)
-    uc.hook_add(UC_HOOK_MEM_WRITE, Plane.called, begin=Plane.BOX + 28, end=Plane.BOX + 28)
+    Plane.box = device(Plane.BOX, 0x1000, Plane.called)
 
 
 def decode(d_):

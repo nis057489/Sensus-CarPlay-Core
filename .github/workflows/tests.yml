@@ -9,6 +9,7 @@ concurrency:                         # a newer push ends the tests of the older 
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   build:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository      # a branch of ours is tested as it is pushed, not a second time for its pull request
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -107,6 +108,7 @@ jobs:
       - run: python tests/test_speed.py
 
   tools:                             # these build what they need themselves
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -132,7 +134,7 @@ jobs:
         if: always()
 
   tests:                             # one result for all of them
-    if: always()
+    if: always() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository)
     needs: [build, unit, page, speed, tools]
     runs-on: ubuntu-latest
     timeout-minutes: 2
