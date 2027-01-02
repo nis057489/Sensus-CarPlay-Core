@@ -59,7 +59,7 @@ static int ready(u32 now)
   if (!room) {                                         /* 1.5 MB, so not before it is wanted */
     inside *p = ihu_alloc(sizeof *p);
     u32 first = __builtin_offsetof(inside, width), bytes = __builtin_offsetof(inside, room) - first, texts = __builtin_offsetof(inside, key_url), text_bytes = __builtin_offsetof(inside, on) - texts;
-    u32 at = into_room(INSIDE_ROOM + INSIDE_RING), ring = at + INSIDE_ROOM;
+    u32 at = into_room(INSIDE_ROOM + INSIDE_RING, PAGE_READWRITE), ring = at + INSIDE_ROOM;
     if (!p || !at) { LOGE("[map] no memory in DiPO.exe, error %u", GetLastError()); if (p) ihu_free(p); return DIM_CLOSED; }
     p->width = MAP_W; p->height = MAP_H; p->fps = asked_rate();
     look_size(&p->wide_mm, p->safe);
