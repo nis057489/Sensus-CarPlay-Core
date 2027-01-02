@@ -37,7 +37,16 @@ STORIES += [s + "_30" for s in ("older", "map", "maplook", "maplooklive", "mapth
                                 "adapter", "adaptersoon", "adapterlate", "adapterterms", "adaptertwice", "adapternever", "adapteralways", "adaptercamera", "adaptercall", "adaptercovered", "adaptermenu", "adapterend", "adapterpulled", "adapterhome", "adapterleft", "adapterstop", "adapterstopgo", "adapterslow", "adapternew", "adapterseen")] + ["race", "race2"]
 STORIES += [s + unit for s in ("ownpage", "ownaway", "ownaside", "ownbusy", "ownasked", "owntile", "ownopen", "ownstale", "ownlast", "owndown", "ownturn") for unit in ("", "_30")]
 STORIES += ["ownback", "ownend"]
-TAKES = {}      # seconds on GitHub, of those that take long; it is enough if they are about right. Each run prints its longest
+# seconds on GitHub, of those that take long; it is enough if they are about right. Each run prints its longest
+TAKES = {"maptaken": 111, "mapthreads": 100, "mapcamera_new": 96, "maplook": 70, "mapcamera": 68, "sametime": 67, "mapdeaf": 66, "unaskedmore": 64,
+         "unaskedagain": 64, "mapslow": 57, "show": 56, "early": 51, "mapcamera_30": 50, "show_new": 46, "unaskedloan": 46, "mapback": 43, "mapbroken": 39,
+         "direct": 35, "unaskedshutold": 35, "unaskedown": 34, "maplooklive": 34, "mapended_30": 34, "share": 34, "mapwrong": 34, "unaskedshutown": 33,
+         "mapended": 33, "unaskedaway": 32, "unaskedshut": 30, "reverse_short": 27, "camerareplugsoon": 26, "maplook_30": 25, "mapslow_30": 24, "reverse_new":
+         24, "mapdriver_30": 23, "reverse": 22, "map_new": 20, "map": 18, "swipes": 17, "jam": 16, "mapback_30": 16, "tile_new": 16, "mapbroken_30": 15,
+         "unaskedquick": 14, "map_30": 14, "mapthreads_30": 14, "reverse_dark": 14, "early4": 13, "menu": 13, "shareother": 13, "reverse_call": 13,
+         "unaskedend": 12, "maplooklive_30": 11, "early_30": 11, "cableonly": 11, "owntile": 10, "mapdeaf_30": 10, "directother": 10, "maptaken_30": 9,
+         "sharetwice": 9, "unasked": 9, "tile": 9, "mapflaps_30": 8, "pinch_new": 8, "oldtouches": 8, "reverse_30": 8, "menu_new": 8, "mapwrong_30": 8,
+         "unaskedfirst": 8}
 
 
 def part(at, of):
