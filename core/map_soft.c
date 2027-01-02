@@ -19,7 +19,15 @@ static struct {
   u8 *in; u32 room;
 } soft;
 static void soft_to(int next) { soft.state = next; }
-static void trying(int on) { static int is; if (is != on) keep_mark(L"soft-try", is = on); }      /* should it end the program, the next start does without it (marks.c) */
+/* Should it end the program, the next start does without it (marks.c). With dim_chip it is only here where the chip cannot do it (picture_way.map_chip): then it is the second time, or the page wanted the chip */
+static void trying(int on)
+{
+  static const wchar_t *left;                          /* the mark that is there: dim_chip may change meanwhile */
+  if (!on == !left) return;
+  if (on) left = dim_chip ? L"soft-try-2" : L"soft-try";
+  keep_mark(left, on);
+  if (!on) left = 0;
+}
 
 int soft_on(void) { return soft.state != OFF && soft.state != NEVER; }
 int soft_waits(void) { return soft.state == HAS; }

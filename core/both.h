@@ -8,7 +8,7 @@
 /* video.c and screen.c: an IHU 3.2. end_rounds: 5 s. More than menu_call() needs to take a call back: if the app is gone before, DiPO.exe waits for its second signal for ever.
  * round_ms: each picture wakes it, so this is for the menu alone */
 #define VIDEO_WAY { \
-  .block = 15, .first_ms = 3000, .end_rounds = 250, .round_ms = 5, .map_show = display32_run, .read = ring_read_32, \
+  .block = 15, .first_ms = 3000, .end_rounds = 250, .round_ms = 5, .map_chip = 1, .map_show = display32_run, .read = ring_read_32, \
   .start = video_start, .push = video_push, .room = video_room, .stop = video_stop, .closed = video_closed, .waits = video_waits, .shown = screen_shown, \
 }
 

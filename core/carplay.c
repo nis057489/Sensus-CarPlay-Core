@@ -32,6 +32,7 @@ static volatile int wanted, wants, may_under;          /* from the page. wants: 
 
 static inline const picture_way *its_way(void) { return dipo_at->kind->way; }
 int carplay_waits(void) { return its_way()->waits(); }
+int carplay_map_chip(void) { return its_way()->map_chip; }
 int carplay_wanted_full(void) { return !carplay_ending && wanted && carplay_where == PLACE_FULL; }
 
 /* ---- what is going on in DiPO.exe ---- */

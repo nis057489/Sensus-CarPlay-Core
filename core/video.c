@@ -4,7 +4,8 @@
  *   carplay.c -> queue -> [decoder thread] -> OMX -> [picture thread]: copy -> one of four pictures -> the drawing thread
  *
  * The map for the driver display (map_video.c) goes another way: the decoder thread decodes it on the processor (map_soft.c), so that the unit's
- * decoder is the middle screen's alone. If that cannot be, or is not wanted (dim_chip), it goes the way above too.
+ * decoder is the middle screen's alone. If that cannot be, or is not wanted (dim_chip), it goes the way above too,
+ * but not where there is no such library: picture_way.map_chip.
  *
  * omx.h has the numbers and structures. */
 #include "h264.h"
@@ -378,7 +379,7 @@ static DWORD decoder(void *unused)
       if (!open) {
         lock_in(&lk); now = want; lock_out(&lk);
 #ifdef SECOND
-        if (!dim_chip && soft_begin()) { fed = fed_bytes = 0; open = 1; } else open = open_decoder(now.w, now.h) ? 1 : -1;
+        if (!(dim_chip && carplay_map_chip()) && soft_begin()) { fed = fed_bytes = 0; open = 1; } else open = open_decoder(now.w, now.h) ? 1 : -1;
 #else
         open = open_decoder(now.w, now.h) ? 1 : -1;
         if (open < 0 && (more || unsorted)) { LOGE("[video] not with more buffers and unsorted: once more, as ever"); shut(); video_more = 0; video_sorted = 1; open = open_decoder(now.w, now.h) ? 1 : -1; }

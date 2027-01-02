@@ -64,6 +64,7 @@ HANDLE dipo_process(void);
 enum { NO_PHONE = 1, AWAITED, COMING, STARTED, FAILED };      /* dipo.session, DiPO.exe's note of the iPhone, and the `session` below. AWAITED: it waits for the phone's network connection; COMING: it connects; STARTED: connected with CarPlay */
 extern int dipo_map;                                   /* 1: this DiPO.exe is one that has had the map in it: a 3.2 of which car_places.ui is known, or a 3.0 */
 int carplay_waits(void);                               /* how many pictures of the middle screen wait for their decoder */
+int carplay_map_chip(void);                            /* picture_way.map_chip of this unit */
 int has_mark(const wchar_t *name);                     /* a file of that name in data */
 void keep_mark(const wchar_t *name, int on);
 void map_mark(int rate);                               /* remembers it for the next start; 0: off */
@@ -156,6 +157,7 @@ typedef struct {
   int round_ms;                                        /* so long carplay.c waits between two rounds while there is something to show */
   u32 map_fps;                                         /* so many pictures a second of the map for the driver display it can do beside its own, whatever was chosen; 0: as many as were chosen */
   void (*read)(u32 now);                               /* ring_read() with this way as a constant */
+  int map_chip;                                        /* 1: the unit's video chip can decode that map too (libomxr_core.dll), if it is wanted so (dim_chip); 0: it is the processor or no map */
   int (*map_show)(const volatile int *wanted, int what);      /* shows that map on the driver display of its kind of unit until `wanted` is not `what` any more. Gives DISPLAY_OFF, or DISPLAY_NONE */
   int block;                                           /* the sizes that it is told are whole blocks, of this + 1 */
   u32 first_ms;                                        /* how long the first picture may take while pictures come */

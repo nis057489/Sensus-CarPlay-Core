@@ -119,7 +119,7 @@ enum { SIZE_NORMAL, SIZE_SMALL, SIZE_SMALLEST, SIZES };      /* LOOK_SIZE: how l
 enum { ZOOM_MOST = 5 };                                /* LOOK_ZOOM: steps closer, or below 0 further away, from where the iPhone begins with each connection. LOOK_ARRIVAL: 1: no time of arrival */
 extern volatile int dim_looks[MAP_LOOKS];
 void dim_look(int what, int value);
-void dim_way(int chip);                                /* what decodes it. 0: the processor, so that the video chip is the middle screen's alone; 1: the video chip. Remembered too */
+void dim_way(int chip);                                /* what decodes it. 0: the processor, so that the video chip is the middle screen's alone; 1: the video chip, where it can (not on an IHU 3.0). Remembered too */
 
 /* ---- touches ---- */
 void carplay_press(void);                              /* a finger has come down on the picture in full view; where, the core finds out itself */

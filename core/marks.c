@@ -24,6 +24,11 @@ void marks_map(void)
   if (there(L"key-try")) { LOGE("[map] the last start ended while the iPhone was asked for a whole picture of the map: not asked any more"); no_mark(L"key-try"); leave_mark(L"key-bad"); }
   int rate = there(L"dim-60") ? 60 : there(L"dim-30") ? 30 : 0;
   dim_chip = there(L"map-chip");                       /* up to 0.3.0 the page had a choice, in dim-chip: not read any more */
+  if (there(L"soft-try-2")) {                          /* only where the chip cannot decode it: there is nothing else to try. NOT seen in a car */
+    LOGE("[map] the app has ended once more while the processor's decoder began: it is left off");
+    no_mark(L"soft-try-2"); map_mark(0); dim_state = DIM_GIVEN_UP;
+    return;
+  }
   if (there(L"soft-try")) { LOGE("[map] the last start ended while the processor's decoder began: the unit's own is used"); no_mark(L"soft-try"); dim_chip = 1; leave_mark(L"map-chip"); }
   if (!rate) return;
   if (there(L"map-try-2") && there(L"map-try")) { LOGE("[map] twice the unit went down while the iPhone connected: it is left off"); map_trying(0); map_mark(0); dim_state = DIM_GIVEN_UP; return; }

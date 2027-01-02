@@ -255,7 +255,8 @@ the changes below it has run in an XC40 too.
   connects. The car's `DipoClient.dll` does not, so a piece of code is put into `DiPO.exe`'s memory, and two pointers in the library's server, which
   it calls on the way, lead there. It adds the second screen, answers the iPhone's request for stream 111, reads that, has the library's own functions
   decrypt it, and puts it into a ring. Before this, the places of the library that are used are compared by a checksum (`into.c`).
-* **Decoding** (`map_video.c`, `map_soft.c`, `h264/`): on the processor, with FFmpeg's decoder, so that the video chip is CarPlay's alone. `dim_way(1)` has the chip do it.
+* **Decoding** (`map_video.c`, `map_soft.c`, `h264/`): on the processor, with FFmpeg's decoder, so that the video chip is CarPlay's alone. `dim_way(1)` has the chip do it, and so has
+  a start after one that ended while the processor's decoder began. Not on an IHU 3.0, which has no `libomxr_core.dll` (`map_chip` in `picture_way`): there the processor is tried once more, and then the map is turned off.
 * **Drawing** (`display32.c`, on a 3.0 `display30.c`; `chip32.c` reads the chip). The driver display's map is a layer of the unit's display chip. Its two addresses are led to memory of our own, and
   back at the end. The car goes on drawing its map, unseen.
 
