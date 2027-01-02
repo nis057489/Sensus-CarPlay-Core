@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]
+        shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -111,6 +111,10 @@ jobs:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [graph30, a9 h264 trace pictures]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -123,15 +127,10 @@ jobs:
           restore-keys: pip-tools-
       - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-user
       - run: pip install ziglang==0.17.1
-      - run: python tests/test_a9.py
-      - run: python tests/test_h264.py
-        if: always()
-      - run: python tests/test_graph30.py
-        if: always()
-      - run: python tests/test_trace.py
-        if: always()
-      - run: python tests/test_pictures.py
-        if: always()
+      - run: |
+          bad=0
+          for t in ${{ matrix.tests }}; do echo "== $t"; python tests/test_$t.py || bad=1; done
+          exit $bad
 
   tests:                             # one result for all of them
     if: always() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository)
